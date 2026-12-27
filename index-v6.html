@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多游戏限时活动跨月甘特图</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+        }
+      }
+    };
+  </script>
+  <!-- 独立数据文件（与 index.html 同目录，兼容本地 file:// 直接打开） -->
+  <script src="./schedule-data.js"></script>
+  <style>
+    :root {
+      --col-w: 44px;
+      --lane-w: 204px;
+      --row-h: 34px;
+    }
+    body.compact {
+      --col-w: 30px;
+      --row-h: 30px;
+    }
+    @media (max-width: 640px) {
+      :root {
+        --lane-w: 138px;
+      }
+    }
+
+    /* 优雅滚动条 */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    /* 防漏重点脉冲动画 */
+    @keyframes lanePulse {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(251, 146, 60, 0); }
+      40% { box-shadow: inset 0 0 0 2px rgba(251, 146, 60, 0.85); }
+    }
+    .pulse-highlight {
+      animation: lanePulse 1.1s ease-in-out 2;
+    }
+
+    /* 甘特条微交互 */
+    .gantt-bar {
+      transition: transform 0.14s ease, filter 0.14s ease, opacity 0.18s ease;
+    }
+    .gantt-bar:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.12);
+      z-index: 25;
+    }
+
+    /* 菱形节点 */
+    .diamond-node {
+      transform: rotate(45deg);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .node-wrap:hover .diamond-node {
+      transform: rotate(45deg) scale(1.18);
+    }
+
+    /* 深色模式日期选择器图标反色 */
+    .dark input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.82);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-[#0B0E14] dark:text-slate-200 font-sans antialiased selection:bg-indigo-500/30 overflow-hidden h-screen flex flex-col">
+
+  <!-- ==================== 顶部固定控制区 ==================== -->
+  <header class="shrink-0 border-b border-slate-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-[#11151E]/95 backdrop-blur-md z-40">
+    <!-- 第一行：标题、进度、月份跳转、翻月切换、导入/导出、视图与主题控制 -->
+    <div class="px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/60 dark:border-slate-800/70">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-indigo-500/20 shrink-0">
+          G
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
+              多游戏活动跨月甘特图
+            </h1>
+            <span id="timeline-range-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+              --
+            </span>
+            <span id="overall-progress-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20">
+              已完成 0/0
+            </span>
+            <button id="sync-meta-badge" onclick="checkScheduleUpdate(true)" title="点击立即检查 schedule-data.js 是否有新同步数据"
+                    class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-400/25 hover:bg-indigo-500/15 hover:text-indigo-600 dark:hover:text-indigo-300 hover:border-indigo-500/30 transition">
+              同步 --
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- 月份视窗翻页（不修改数据文件，随时回看上月或预览下月） -->
+        <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200/80 dark:border-slate-700/70" title="自由翻看其他月份，不修改数据文件">
+          <button onclick="shiftViewMonth(-1)" title="向前翻看 1 个月"
+                  class="px-2 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">◀</button>
+          <button id="btn-reset-month" onclick="resetViewMonth()" title="回到默认时间窗（25日扩右边界，1日切左边界）"
+                  class="px-2 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">默认窗</button>
+          <button onclick="shiftViewMonth(1)" title="向后翻看 1 个月"
+                  class="px-2 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">▶</button>
+        </div>
+
+        <!-- 动态月份快速定位 + 今日 -->
+        <div id="month-jump-buttons" class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200/80 dark:border-slate-700/70"></div>
+
+        <!-- 月卡周期管理与续费提醒 -->
+        <button id="btn-mp-modal" onclick="openMonthlyPassModal()" title="添加与管理各游戏月卡周期，到期前自动提醒续费"
+                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition inline-flex items-center gap-1.5">
+          <span>💳 月卡周期</span>
+          <span id="mp-alert-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded-full font-bold"></span>
+        </button>
+
+        <!-- 数据增量导入/导出弹窗 -->
+        <button id="btn-patch-modal" onclick="openPatchModal()" title="粘贴定时任务输出的数据块立即生效，或导出最新 schedule-data.js"
+                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 transition inline-flex items-center gap-1.5">
+          <span>📥 导入更新</span>
+          <span id="local-patch-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-500 text-white font-bold"></span>
+        </button>
+
+        <!-- 密度切换 -->
+        <button id="btn-density" onclick="toggleDensity()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition">
+          紧凑全景
+        </button>
+
+        <!-- 全部折叠/展开 -->
+        <button id="btn-collapse-all" onclick="toggleAllCollapse()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition">
+          全部折叠
+        </button>
+
+        <!-- 深浅色主题 -->
+        <button id="btn-theme" onclick="toggleTheme()" title="切换深浅色主题" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition">
+          ☀️ 浅色
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二行：游戏多选筛选 + 快捷过滤 + DDL 截止日筛选 -->
+    <div class="px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800/70">
+      <!-- 左侧：游戏筛选胶囊 -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btn-game-all" onclick="clearGameFilter()" class="px-2.5 py-1 rounded-full text-xs font-semibold transition border">
+          全部游戏
+        </button>
+        <div id="game-filter-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <!-- 右侧：快捷模式 + DDL 筛选 -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btn-filter-endgame" onclick="toggleQuickFilter(event, 'endgame')" title="点击：仅看深渊/高难｜Shift+点击：排除深渊/高难" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition select-none">
+          ⚔️ 深渊 / 高难
+        </button>
+        <button id="btn-filter-nodes" onclick="toggleQuickFilter(event, 'nodes')" title="点击：仅看直播/更新｜Shift+点击：排除直播/更新" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition select-none">
+          ◆ 直播 / 更新
+        </button>
+        <button id="btn-filter-urgent" onclick="toggleQuickFilter(event, 'urgent')" title="点击：仅看3天内截止｜Shift+点击：排除3天内截止" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition select-none">
+          🔥 3天内截止
+        </button>
+        <span class="hidden xl:inline text-[10px] text-slate-400 dark:text-slate-500 select-none" title="按住 Shift 键点击左侧筛选标签可排除对应类型">
+          (Shift+点击排除)
+        </span>
+        <button id="btn-hide-done" onclick="toggleHideDone()" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition">
+          隐藏已完成
+        </button>
+
+        <!-- DDL 截止日筛选器 -->
+        <div class="flex items-center gap-1.5 pl-2 ml-0.5 border-l border-slate-200 dark:border-slate-700/80">
+          <span class="text-[11px] font-semibold text-fuchsia-600 dark:text-fuchsia-300 whitespace-nowrap">DDL 前必做</span>
+          <input id="ddl-input" type="date" onchange="onDdlChange(this.value)"
+                 class="text-xs px-2 py-1 rounded-lg border border-fuchsia-300/70 dark:border-fuchsia-500/40 bg-fuchsia-50/60 dark:bg-fuchsia-950/30 text-slate-800 dark:text-fuchsia-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/40" />
+          <span id="ddl-count-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border border-fuchsia-500/30 whitespace-nowrap"></span>
+          <button id="btn-clear-ddl" onclick="clearDdl()" title="清除 DDL 筛选" class="hidden w-6 h-6 rounded-md items-center justify-center text-xs font-bold bg-slate-200/80 dark:bg-slate-700 hover:bg-rose-500/20 hover:text-rose-500 transition">
+            ×
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第三行：防漏重点快捷定位栏（自动换行，无横向拖动条） -->
+    <div class="px-3 sm:px-5 py-1.5 flex items-start gap-2 bg-slate-50/70 dark:bg-[#0E121B]">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 shrink-0 flex items-center gap-1 pt-1">
+        <span>⚡</span> 防漏重点
+      </span>
+      <div id="highlights-bar" class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0"></div>
+    </div>
+
+    <!-- 自动同步更新提示横幅（检测到 meta.updatedAt 变化时弹出） -->
+    <div id="update-banner" class="hidden px-3 sm:px-5 py-2 bg-indigo-500/10 dark:bg-indigo-500/15 border-t border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold shrink-0">NEW</span>
+        <span id="update-banner-text" class="font-medium text-indigo-800 dark:text-indigo-200 truncate">检测到 schedule-data.js 已更新</span>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <label class="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input id="chk-auto-reload-banner" type="checkbox" onchange="toggleAutoReload(this.checked)"
+                 class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+          <span>以后自动无感刷新</span>
+        </label>
+        <button onclick="applyIncomingScheduleData()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-sm transition">
+          🔄 立即热重载
+        </button>
+        <button onclick="dismissUpdateBanner()" class="px-1.5 py-1 rounded text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">
+          稍后
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 甘特图主视口 ==================== -->
+  <main class="flex-1 relative overflow-hidden flex">
+    <div id="gantt-scroller" class="flex-1 overflow-auto relative">
+      <div id="gantt-canvas" class="relative min-w-max">
+        <!-- 双层固定表头（年月分组 + 日期星期） -->
+        <div id="timeline-header" class="sticky top-0 z-30 flex bg-white/95 dark:bg-[#11151E]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+          <!-- 左上角固定角标 -->
+          <div style="width: var(--lane-w);" class="sticky left-0 z-40 shrink-0 bg-white dark:bg-[#11151E] border-r border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-col justify-center">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">游戏泳道 (11)</span>
+            <span class="text-[10px] text-slate-400 dark:text-slate-500">类别分层 · 同系列同行</span>
+          </div>
+          <!-- 右侧双层时间轴表头容器 -->
+          <div id="header-dates-wrap" class="relative flex flex-col"></div>
+        </div>
+
+        <!-- 泳道主体区域 -->
+        <div id="gantt-body" class="relative"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 悬浮 Tooltip ==================== -->
+  <div id="tooltip" class="fixed pointer-events-none z-50 hidden max-w-xs rounded-xl border border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-[#161B26]/95 backdrop-blur-md shadow-xl p-3 text-xs">
+  </div>
+
+  <!-- ==================== 右侧详情抽屉 ==================== -->
+  <div id="drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#131823] border-l border-slate-200 dark:border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div id="drawer-content" class="flex-1 overflow-y-auto p-5"></div>
+  </aside>
+
+  <!-- ==================== 增量补丁导入 / 导出弹窗 ==================== -->
+  <div id="patch-modal-backdrop" onclick="closePatchModal()" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-2xl max-h-[90vh] rounded-2xl bg-white dark:bg-[#131823] border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <!-- 弹窗头 -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📥 增量数据导入与归档</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            支持自动监听 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">schedule-data.js</code> 变更，也可手动粘贴代码块立即生效
+          </p>
+        </div>
+        <button onclick="closePatchModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition text-lg">
+          ×
+        </button>
+      </div>
+
+      <!-- 弹窗主体 -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- 自动监听状态栏 -->
+        <div class="px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-[#0E121B] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="space-y-0.5 min-w-0">
+            <div class="font-semibold text-slate-700 dark:text-slate-200">
+              自动同步监听（每 60 秒 & 切回标签页检测 <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">meta.updatedAt</code>）
+            </div>
+            <div id="modal-sync-status" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              当前版本：未记录 meta.updatedAt
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="chk-auto-reload-modal" type="checkbox" onchange="toggleAutoReload(this.checked)"
+                     class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+              <span>自动无感刷新</span>
+            </label>
+            <button onclick="checkScheduleUpdate(true)" class="px-2.5 py-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 font-semibold transition">
+              🔄 立即检查
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="patch-input" class="text-xs font-semibold text-slate-700 dark:text-slate-300">手动粘贴数据代码块</label>
+            <button onclick="fillSamplePatch()" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">填入格式示例</button>
+          </div>
+          <textarea id="patch-input" rows="7" placeholder="把输出的数据代码块整个粘进来即可，无需手动删围栏或注释..."
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0E14] text-slate-800 dark:text-slate-100 font-mono text-xs p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        </div>
+
+        <!-- 操作按钮行 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="previewPatchInput()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition">
+            🔍 解析预览
+          </button>
+          <button id="btn-apply-patch" onclick="applyParsedPatch()" disabled
+            class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm transition">
+            ✅ 确认导入并生效
+          </button>
+          <span id="patch-status-msg" class="text-xs ml-1"></span>
+        </div>
+
+        <!-- 解析预览结果 -->
+        <div id="patch-preview-box" class="hidden rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-[#0E121B] p-3.5 text-xs space-y-2"></div>
+
+        <!-- 已导入本地补丁列表 + 导出冷备份 -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                本地暂存补丁（保存在浏览器 localStorage，关闭不失效）
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                若已启用 <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">sync_schedule.py</code> 自动直写，通常无需保留暂存补丁；必要时可点右侧导出归档。
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportMergedScheduleData()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                💾 导出合并版 schedule-data.js
+              </button>
+              <button id="btn-clear-local-patches" onclick="clearAllLocalPatches()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 transition">
+                🧹 清空暂存
+              </button>
+            </div>
+          </div>
+          <div id="local-patches-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 月卡周期管理弹窗 ==================== -->
+  <div id="mp-modal-backdrop" onclick="closeMonthlyPassModal()" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-xl max-h-[90vh] rounded-2xl bg-white dark:bg-[#131823] border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <!-- 弹窗头 -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>💳 月卡周期与续费提醒</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            自选游戏、起始日期与月卡天数（默认 30 天），自动渲染至甘特图并在到期前 3 天高亮提醒
+          </p>
+        </div>
+        <button onclick="closeMonthlyPassModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition text-lg">
+          ×
+        </button>
+      </div>
+
+      <!-- 弹窗主体 -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- 添加 / 编辑表单 -->
+        <div class="p-4 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/80 dark:bg-[#0E121B] space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="mp-form-title" class="text-xs font-bold text-slate-800 dark:text-slate-100">➕ 添加月卡周期</span>
+            <button id="btn-mp-cancel-edit" onclick="resetMonthlyPassForm()" class="hidden text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline">
+              取消编辑
+            </button>
+          </div>
+
+          <input type="hidden" id="mp-edit-id" value="" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mp-game-select" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">选择游戏</label>
+              <select id="mp-game-select"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></select>
+            </div>
+            <div>
+              <label for="mp-label-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">名称备注（可选）</label>
+              <input id="mp-label-input" type="text" maxlength="24" placeholder="默认：月卡（可填大小月卡/高级账号）"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mp-start-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">月卡起始日期</label>
+              <input id="mp-start-input" type="date" oninput="updateMonthlyPassPreview()"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="mp-days-input" class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">月卡时长（天）</label>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="setMonthlyPassDays(14)" class="px-1.5 py-0.2 text-[10px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/20 hover:text-amber-600 dark:hover:text-amber-300 transition">14天</button>
+                  <button type="button" onclick="setMonthlyPassDays(30)" class="px-1.5 py-0.2 text-[10px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/20 hover:text-amber-600 dark:hover:text-amber-300 transition">30天</button>
+                  <button type="button" onclick="setMonthlyPassDays(60)" class="px-1.5 py-0.2 text-[10px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/20 hover:text-amber-600 dark:hover:text-amber-300 transition">60天</button>
+                  <button type="button" onclick="setMonthlyPassDays(90)" class="px-1.5 py-0.2 text-[10px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/20 hover:text-amber-600 dark:hover:text-amber-300 transition">90天</button>
+                </div>
+              </div>
+              <input id="mp-days-input" type="number" min="1" max="365" value="30" oninput="updateMonthlyPassPreview()"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div id="mp-calc-preview" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+            <button id="btn-mp-submit" onclick="submitMonthlyPassForm()"
+              class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition">
+              ➕ 保存月卡周期
+            </button>
+          </div>
+        </div>
+
+        <!-- 已添加的月卡列表 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">已追踪月卡列表（按到期紧迫度排序）</span>
+            <span id="mp-count-label" class="text-[11px] text-slate-400">共 0 张</span>
+          </div>
+          <div id="mp-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量 Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-xl"></div>
+
+  <script>
+    // ==================== 1. 静态游戏配置与分类角标 ====================
+    const LEGACY_STORAGE_KEYS = ['gacha_gantt_2026_12_2027_01_v3'];
+    const WEEKDAYS_CN = ['日', '一', '二', '三', '四', '五', '六'];
+
+    const GAMES = [
+      { id: 'ww',   name: '鸣潮',             short: '鸣潮',     server: '国服',    color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.14)', border: 'rgba(56, 189, 248, 0.42)' },
+      { id: 'ba',   name: '蔚蓝档案',         short: '蔚蓝档案', server: '国际服',  color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.14)', border: 'rgba(14, 165, 233, 0.42)' },
+      { id: 'ak',   name: '明日方舟',         short: '明日方舟', server: '国服',    color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.45)' },
+      { id: 'gf2',  name: '少女前线2：追放',  short: '少前2',    server: '国服',    color: '#F97316', bg: 'rgba(249, 115, 22, 0.14)', border: 'rgba(249, 115, 22, 0.42)' },
+      { id: 'gi',   name: '原神',             short: '原神',     server: '国服',    color: '#EAB308', bg: 'rgba(234, 179, 8, 0.14)',  border: 'rgba(234, 179, 8, 0.42)' },
+      { id: 'zzz',  name: '绝区零',           short: '绝区零',   server: '国服',    color: '#84CC16', bg: 'rgba(132, 204, 22, 0.14)', border: 'rgba(132, 204, 22, 0.42)' },
+      { id: 'ef',   name: '明日方舟：终末地', short: '终末地',   server: '国服',    color: '#14B8A6', bg: 'rgba(20, 184, 166, 0.14)', border: 'rgba(20, 184, 166, 0.42)' },
+      { id: 'ap',   name: '蓝色星原：旅谣',   short: '蓝色星原', server: '国服',    color: '#EC4899', bg: 'rgba(236, 72, 153, 0.14)', border: 'rgba(236, 72, 153, 0.42)' },
+      { id: 'al',   name: '碧蓝航线',         short: '碧蓝航线', server: '国服',    color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.14)', border: 'rgba(59, 130, 246, 0.42)' },
+      { id: 'wows', name: '战舰世界',         short: '战舰世界', server: 'WG 亚服', color: '#6366F1', bg: 'rgba(99, 102, 241, 0.15)', border: 'rgba(99, 102, 241, 0.45)' },
+      { id: 'sp',   name: '白银之城',         short: '白银之城', server: '国服',    color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.15)', border: 'rgba(139, 92, 246, 0.45)' },
+    ];
+
+    const GAME_MAP = Object.fromEntries(GAMES.map(g => [g.id, g]));
+
+    const TAG_CONFIG = {
+      '主活动': { order: 1, cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35' },
+      '卡池':   { order: 2, cls: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border-fuchsia-500/35' },
+      '高难':   { order: 3, cls: 'bg-orange-500/15 text-orange-600 dark:text-orange-300 border-orange-500/35' },
+      '活动':   { order: 4, cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/35' },
+      '福利':   { order: 5, cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/35' },
+      '签到':   { order: 6, cls: 'bg-teal-500/15 text-teal-600 dark:text-teal-300 border-teal-500/35' },
+      '版本':   { order: 7, cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/35' },
+      '月卡':   { order: 8, cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40' },
+    };
+
+    // ==================== 2. 运行时动态数据容器 ====================
+    let BASE_DATA = window.GACHA_SCHEDULE_DATA || {
+      meta: {},
+      timeline: { start: '2026-12-01', end: '2027-01-31', storageKey: 'gacha_gantt_persistent_v1' },
+      events: [],
+      highlights: [],
+      patches: []
+    };
+
+    const STORAGE_KEY = (BASE_DATA.timeline && BASE_DATA.timeline.storageKey) || 'gacha_gantt_persistent_v1';
+
+    let TIMELINE_START = BASE_DATA.timeline?.start || '2026-12-01';
+    let TIMELINE_END   = BASE_DATA.timeline?.end   || '2027-01-31';
+    let TIMELINE_DAYS  = [];
+    let DAY_INDEX_MAP  = {};
+    let EVENTS         = [];
+    let HIGHLIGHTS     = [];
+    let TODAY          = '';
+    let pendingParsedPatch = null;
+
+    // v6 新增：监听 meta.updatedAt 热更新与自由翻月状态
+    let currentUpdatedAt = BASE_DATA.meta?.updatedAt || '';
+    let pendingIncomingData = null;
+    let isCheckingUpdate = false;
+    let viewMonthOffset = 0; // 0 表示默认时间窗；-1 表示向前翻 1 个月，+1 表示向后翻 1 个月
+
+    // ==================== 3. 日期与工具函数 ====================
+    function parseISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getLocalTodayISO() {
+      return formatISO(new Date());
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const [, m, d] = iso.split('-').map(Number);
+      return `${m}/${d}`;
+    }
+
+    function formatYearMonthBadge(startIso, endIso) {
+      const [sy, sm] = startIso.split('-');
+      const [ey, em] = endIso.split('-');
+      return `${sy}.${sm} — ${ey}.${em}`;
+    }
+
+    function formatMetaTimeShort(isoTs) {
+      if (!isoTs) return '';
+      const d = new Date(isoTs);
+      if (isNaN(d.getTime())) return String(isoTs).slice(5, 16).replace('T', ' ');
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${m}/${day} ${hh}:${mm}`;
+    }
+
+    function monthStartISO(year, monthIndex) {
+      return formatISO(new Date(year, monthIndex, 1));
+    }
+
+    function monthEndISO(year, monthIndex) {
+      return formatISO(new Date(year, monthIndex + 1, 0));
+    }
+
+    // 计算「25日只扩右边界，1日再切左边界」的智能默认时间窗
+    function computeSmartWindow(todayIso, offsetMonths = 0) {
+      const d = parseISO(todayIso || getLocalTodayISO());
+      const y = d.getFullYear();
+      const m = d.getMonth(); // 0-indexed
+      const spanRight = d.getDate() >= 25 ? 2 : 1; // 25日及以后看3个月（含当月+下两月），平时看2个月
+      return {
+        start: monthStartISO(y, m + offsetMonths),
+        end: monthEndISO(y, m + spanRight + offsetMonths)
+      };
+    }
+
+    function diffDays(isoA, isoB) {
+      return Math.round((parseISO(isoB) - parseISO(isoA)) / 86400000);
+    }
+
+    function addDaysISO(iso, delta) {
+      const d = parseISO(iso);
+      d.setDate(d.getDate() + delta);
+      return formatISO(d);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function rebuildTimelineDays() {
+      TIMELINE_DAYS = [];
+      DAY_INDEX_MAP = {};
+      let cur = parseISO(TIMELINE_START);
+      const end = parseISO(TIMELINE_END);
+      let idx = 0;
+      while (cur <= end && idx < 400) {
+        const iso = formatISO(cur);
+        const dayObj = {
+          iso,
+          year: cur.getFullYear(),
+          month: cur.getMonth() + 1,
+          day: cur.getDate(),
+          weekday: cur.getDay(),
+          isWeekend: cur.getDay() === 0 || cur.getDay() === 6,
+          isToday: iso === TODAY,
+          isMonthStart: cur.getDate() === 1,
+          idx
+        };
+        TIMELINE_DAYS.push(dayObj);
+        DAY_INDEX_MAP[iso] = idx;
+        cur.setDate(cur.getDate() + 1);
+        idx++;
+      }
+      document.title = `${formatYearMonthBadge(TIMELINE_START, TIMELINE_END)} 多游戏活动跨月甘特图`;
+    }
+
+    // ==================== 4. 本地状态与旧版打卡记录无损迁移 ====================
+    const state = {
+      dark: true,
+      compact: false,
+      selectedGames: [],
+      collapsed: {},
+      completed: {},
+      quickFilter: null,      // 'endgame' | 'nodes' | 'urgent' | null
+      excludedFilters: [],    // Shift+点击排除项数组
+      hideDone: false,
+      ddlDate: '',
+      localPatches: [],       // 通过网页弹窗导入的补丁列表
+      monthlyPasses: [],      // 自定义月卡续费追踪列表
+      autoReload: false,      // 检测到 meta.updatedAt 变化时是否自动无感热重载
+    };
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        let migratedFrom = null;
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            const legacyRaw = localStorage.getItem(legacyKey);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              migratedFrom = legacyKey;
+              break;
+            }
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.dark === 'boolean') state.dark = parsed.dark;
+          if (typeof parsed.compact === 'boolean') state.compact = parsed.compact;
+          if (Array.isArray(parsed.selectedGames)) state.selectedGames = parsed.selectedGames;
+          if (parsed.collapsed && typeof parsed.collapsed === 'object') state.collapsed = parsed.collapsed;
+          if (parsed.completed && typeof parsed.completed === 'object') state.completed = parsed.completed;
+          if (parsed.quickFilter !== undefined) state.quickFilter = parsed.quickFilter;
+          if (Array.isArray(parsed.excludedFilters)) state.excludedFilters = parsed.excludedFilters;
+          if (typeof parsed.hideDone === 'boolean') state.hideDone = parsed.hideDone;
+          if (typeof parsed.ddlDate === 'string') state.ddlDate = parsed.ddlDate;
+          if (Array.isArray(parsed.localPatches)) state.localPatches = parsed.localPatches;
+          if (typeof parsed.autoReload === 'boolean') state.autoReload = parsed.autoReload;
+          if (Array.isArray(parsed.monthlyPasses)) {
+            state.monthlyPasses = parsed.monthlyPasses;
+          } else if (Array.isArray(BASE_DATA.monthlyPasses)) {
+            state.monthlyPasses = BASE_DATA.monthlyPasses.map(mp => ({ ...mp }));
+          }
+        } else if (Array.isArray(BASE_DATA.monthlyPasses)) {
+          state.monthlyPasses = BASE_DATA.monthlyPasses.map(mp => ({ ...mp }));
+        }
+        if (migratedFrom) {
+          saveState();
+        }
+      } catch (e) {
+        console.warn('读取本地状态失败:', e);
+      }
+      applyThemeAndDensity();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('保存本地状态失败:', e);
+      }
+    }
+
+    // ==================== 5. 数据重放引擎（基础数据 + 文件补丁 + 本地导入补丁） ====================
+    function normalizePatchObject(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      const patch = {
+        date: raw.date || getLocalTodayISO(),
+        note: raw.note || '',
+        timeline: null,
+        upsert: [],
+        cancel: [],
+        highlights: null,
+        highlightsAdd: []
+      };
+
+      const tl = raw.timeline || raw.TIMELINE_UPDATE;
+      if (tl && tl.start && tl.end) {
+        patch.timeline = { start: String(tl.start), end: String(tl.end) };
+      }
+
+      const upsertList = [];
+      if (Array.isArray(raw.upsert)) upsertList.push(...raw.upsert);
+      if (Array.isArray(raw.ADD_EVENTS)) upsertList.push(...raw.ADD_EVENTS);
+
+      const upd = raw.UPDATE_EVENTS || raw.update;
+      if (Array.isArray(upd)) {
+        upsertList.push(...upd);
+      } else if (upd && typeof upd === 'object') {
+        Object.entries(upd).forEach(([idKey, val]) => {
+          if (val && typeof val === 'object') {
+            upsertList.push({ ...val, id: val.id || idKey });
+          }
+        });
+      }
+
+      patch.upsert = upsertList
+        .filter(item => item && typeof item === 'object' && item.id)
+        .map(item => {
+          const clean = {};
+          Object.entries(item).forEach(([k, v]) => {
+            if (v !== undefined) clean[k] = v;
+          });
+          clean.id = String(clean.id).trim();
+          if (clean.start) clean.start = String(clean.start).trim();
+          if (clean.end) clean.end = String(clean.end).trim();
+          return clean;
+        });
+
+      const cancelList = raw.cancel || raw.CANCEL_EVENTS || raw.remove;
+      if (Array.isArray(cancelList)) {
+        patch.cancel = cancelList.map(x => (typeof x === 'string' ? x : x?.id)).filter(Boolean);
+      }
+
+      const hlReplace = raw.highlights || raw.HIGHLIGHTS_PATCH;
+      if (Array.isArray(hlReplace) && hlReplace.length > 0) {
+        patch.highlights = hlReplace;
+      }
+      if (Array.isArray(raw.highlightsAdd) && raw.highlightsAdd.length > 0) {
+        patch.highlightsAdd = raw.highlightsAdd;
+      }
+
+      return patch;
+    }
+
+    function resolveScheduleData() {
+      const todayIso = TODAY || getLocalTodayISO();
+      const smartWin = computeSmartWindow(todayIso, 0);
+      let tlStart = BASE_DATA.timeline?.start || smartWin.start;
+      let tlEnd   = BASE_DATA.timeline?.end   || smartWin.end;
+
+      const eventMap = new Map();
+      (BASE_DATA.events || []).forEach(ev => {
+        if (ev && ev.id) eventMap.set(ev.id, { ...ev });
+      });
+
+      let hlList = Array.isArray(BASE_DATA.highlights) ? BASE_DATA.highlights.map(h => ({ ...h })) : [];
+
+      const allPatches = [
+        ...(Array.isArray(BASE_DATA.patches) ? BASE_DATA.patches : []),
+        ...(Array.isArray(state.localPatches) ? state.localPatches : [])
+      ];
+
+      allPatches.forEach(rawPatch => {
+        const p = normalizePatchObject(rawPatch);
+        if (!p) return;
+
+        if (p.timeline) {
+          tlStart = p.timeline.start;
+          tlEnd = p.timeline.end;
+        }
+
+        p.upsert.forEach(item => {
+          const existing = eventMap.get(item.id);
+          if (existing) {
+            eventMap.set(item.id, { ...existing, ...item });
+          } else if (item.game && item.title && item.start) {
+            const type = item.type || 'bar';
+            eventMap.set(item.id, {
+              ...item,
+              type,
+              tag: type === 'bar' ? (item.tag || '活动') : '',
+              end: item.end || item.start,
+            });
+          }
+        });
+
+        p.cancel.forEach(id => {
+          eventMap.delete(id);
+        });
+
+        if (Array.isArray(p.highlights)) {
+          hlList = p.highlights.map(h => ({ ...h }));
+        }
+        if (Array.isArray(p.highlightsAdd) && p.highlightsAdd.length > 0) {
+          hlList = [...hlList, ...p.highlightsAdd.map(h => ({ ...h }))];
+        }
+      });
+
+      // 默认视窗严格遵循「25日只扩右边界、1日再切左边界」；手动翻月时按 viewMonthOffset 平移
+      if (viewMonthOffset !== 0) {
+        const shifted = computeSmartWindow(todayIso, viewMonthOffset);
+        tlStart = shifted.start;
+        tlEnd = shifted.end;
+      } else {
+        // 兜底：若 25 日旧数据把左边界提前切到了下个月（导致看不到当月尾巴），强制拉回当月 1 日；
+        // 若已跨入新月 1 日而脚本尚未跑，自动切到本月 1 日；25 日起自动扩右边界到下下月末。
+        tlStart = smartWin.start;
+        if (tlEnd < smartWin.end) tlEnd = smartWin.end;
+      }
+
+      // 将月卡周期转为虚拟甘特条注入 EVENTS
+      const mpEvents = (state.monthlyPasses || []).map(mp => {
+        const days = Math.max(1, Number(mp.days) || 30);
+        const endIso = addDaysISO(mp.start, days - 1);
+        const left = diffDays(todayIso, endIso);
+        const label = (mp.label && mp.label.trim()) ? mp.label.trim() : '月卡';
+        let titleSuffix = `（共${days}天 · 剩${left}天）`;
+        if (left < 0) titleSuffix = `（已过期 ${Math.abs(left)} 天 ⚠️待续费）`;
+        else if (left === 0) titleSuffix = `（今日到期 ⚠️请续费）`;
+        else if (left <= 3) titleSuffix = `（剩 ${left} 天 ⚠️待续费）`;
+        return {
+          id: `mp_${mp.id}`,
+          monthlyPassId: mp.id,
+          isMonthlyPass: true,
+          game: mp.game,
+          type: 'bar',
+          tag: '月卡',
+          series: '月卡周期',
+          title: `💳 ${label}${titleSuffix}`,
+          start: mp.start,
+          end: endIso,
+          confidence: 'confirmed',
+          desc: `月卡周期：${mp.start} 至 ${endIso}（共 ${days} 天）。到期前 3 天将自动触发醒目续费提醒；点击下方按钮可一键续费或修改日期。`
+        };
+      });
+
+      TIMELINE_START = tlStart;
+      TIMELINE_END = tlEnd;
+      EVENTS = [...eventMap.values(), ...mpEvents];
+      HIGHLIGHTS = hlList;
+
+      rebuildTimelineDays();
+    }
+
+    // ==================== 5.5 动态 <script> 轮询监听 meta.updatedAt（兼容 file://） ====================
+    function checkScheduleUpdate(isManual = false) {
+      if (isCheckingUpdate) return;
+      isCheckingUpdate = true;
+
+      const prevGlobal = window.GACHA_SCHEDULE_DATA;
+      const script = document.createElement('script');
+      script.src = `./schedule-data.js?t=${Date.now()}`;
+      script.async = true;
+
+      script.onload = () => {
+        const incoming = window.GACHA_SCHEDULE_DATA;
+        // 未正式应用前先还原全局对象，避免中途污染
+        window.GACHA_SCHEDULE_DATA = prevGlobal;
+        script.remove();
+        isCheckingUpdate = false;
+
+        if (!incoming || typeof incoming !== 'object') {
+          if (isManual) showToast('未能读取到有效的 schedule-data.js');
+          return;
+        }
+
+        const incomingTs = incoming.meta?.updatedAt || '';
+        const hasNewVersion = Boolean(incomingTs && incomingTs !== currentUpdatedAt);
+
+        if (hasNewVersion) {
+          if (state.autoReload) {
+            applyIncomingScheduleData(incoming, true);
+          } else {
+            pendingIncomingData = incoming;
+            showUpdateBanner(incoming);
+          }
+        } else if (isManual) {
+          showToast(currentUpdatedAt ? `已是最新排期（${formatMetaTimeShort(currentUpdatedAt)}）` : '当前已是最新排期');
+        }
+      };
+
+      script.onerror = () => {
+        window.GACHA_SCHEDULE_DATA = prevGlobal;
+        script.remove();
+        isCheckingUpdate = false;
+        if (isManual) showToast('检查更新失败：未找到同目录下的 schedule-data.js');
+      };
+
+      document.head.appendChild(script);
+    }
+
+    function showUpdateBanner(incoming) {
+      const banner = document.getElementById('update-banner');
+      const textEl = document.getElementById('update-banner-text');
+      const chkBanner = document.getElementById('chk-auto-reload-banner');
+      if (!banner || !textEl) return;
+
+      const tsLabel = formatMetaTimeShort(incoming.meta?.updatedAt);
+      const summary = incoming.meta?.lastSummary ? `：${incoming.meta.lastSummary}` : '';
+      textEl.textContent = `检测到新排期（${tsLabel}）${summary}`;
+      if (chkBanner) chkBanner.checked = !!state.autoReload;
+      banner.classList.remove('hidden');
+    }
+
+    function dismissUpdateBanner() {
+      const banner = document.getElementById('update-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function applyIncomingScheduleData(directData = null, isAuto = false) {
+      const incoming = directData || pendingIncomingData;
+      if (!incoming) return;
+
+      const scroller = document.getElementById('gantt-scroller');
+      const prevLeft = scroller ? scroller.scrollLeft : 0;
+      const prevTop = scroller ? scroller.scrollTop : 0;
+
+      BASE_DATA = incoming;
+      window.GACHA_SCHEDULE_DATA = incoming;
+      currentUpdatedAt = incoming.meta?.updatedAt || '';
+      pendingIncomingData = null;
+
+      dismissUpdateBanner();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+
+      if (scroller) {
+        scroller.scrollLeft = prevLeft;
+        scroller.scrollTop = prevTop;
+      }
+
+      const summary = incoming.meta?.lastSummary || '数据已刷新';
+      showToast(isAuto ? `🔄 已自动热重载：${summary}` : `✅ 已热重载最新排期：${summary}`);
+    }
+
+    function toggleAutoReload(enabled) {
+      state.autoReload = !!enabled;
+      saveState();
+      syncAutoReloadCheckboxes();
+      if (state.autoReload && pendingIncomingData) {
+        applyIncomingScheduleData(pendingIncomingData, true);
+      } else {
+        showToast(state.autoReload ? '已开启：检测到更新时自动无感刷新' : '已切换为：顶部横幅提示刷新');
+      }
+    }
+
+    function syncAutoReloadCheckboxes() {
+      const chk1 = document.getElementById('chk-auto-reload-banner');
+      const chk2 = document.getElementById('chk-auto-reload-modal');
+      if (chk1) chk1.checked = !!state.autoReload;
+      if (chk2) chk2.checked = !!state.autoReload;
+    }
+
+    // 月份视窗自由翻页
+    function shiftViewMonth(delta) {
+      viewMonthOffset += delta;
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      scrollToDate(viewMonthOffset === 0 ? TODAY : TIMELINE_START);
+    }
+
+    function resetViewMonth() {
+      if (viewMonthOffset === 0) {
+        scrollToDate(TODAY);
+        return;
+      }
+      viewMonthOffset = 0;
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      scrollToDate(TODAY);
+    }
+
+    // 同步动态「今日」状态（含跨午夜自动刷新）
+    function syncTodayDate(shouldRender = false) {
+      const latest = getLocalTodayISO();
+      const changed = latest !== TODAY;
+      TODAY = latest;
+      TIMELINE_DAYS.forEach(d => {
+        d.isToday = d.iso === TODAY;
+      });
+
+      const btnToday = document.getElementById('btn-today');
+      if (btnToday) {
+        btnToday.textContent = `今日 ${formatShortDate(TODAY)}`;
+      }
+      const ddlInput = document.getElementById('ddl-input');
+      if (ddlInput) {
+        const clampedMin = TODAY < TIMELINE_START ? TIMELINE_START : (TODAY > TIMELINE_END ? TIMELINE_END : TODAY);
+        ddlInput.min = clampedMin;
+        ddlInput.max = TIMELINE_END;
+      }
+
+      if (shouldRender && changed) {
+        resolveScheduleData();
+        renderAll();
+      }
+    }
+
+    function applyThemeAndDensity() {
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.body.classList.toggle('compact', state.compact);
+      const btnTheme = document.getElementById('btn-theme');
+      if (btnTheme) btnTheme.textContent = state.dark ? '☀️ 浅色' : '🌙 深色';
+      const btnDensity = document.getElementById('btn-density');
+      if (btnDensity) btnDensity.textContent = state.compact ? '舒适展开' : '紧凑全景';
+      const ddlInput = document.getElementById('ddl-input');
+      if (ddlInput) ddlInput.value = state.ddlDate || '';
+      syncAutoReloadCheckboxes();
+    }
+
+    // 判断活动是否与当前时间窗有交集
+    function isEventInWindow(ev) {
+      return ev.end >= TIMELINE_START && ev.start <= TIMELINE_END;
+    }
+
+    // 动态裁切后的显示标题
+    function getDisplayTitle(ev) {
+      const clippedLeft = ev.start < TIMELINE_START;
+      const clippedRight = ev.end > TIMELINE_END;
+      let text = ev.title;
+      if (clippedLeft && !text.includes('始于')) {
+        text += `（始于${formatShortDate(ev.start)}）`;
+      }
+      if (clippedRight && !/延至|至\d/.test(text)) {
+        text += ` →`;
+      }
+      return text;
+    }
+
+    // ==================== 6. 核心排布算法：类别严格分层 + 系列专属同行 ====================
+    function getEventSeries(ev) {
+      if (ev.series) return ev.series;
+      const knownPrefixes = [
+        '式舆防卫战', '危局强袭战',
+        '幻想真境剧诗', '深境螺旋', '幽境危战',
+        '逆境深塔', '冥歌海墟', '终焉矩阵',
+        '总力战', '大决战', '制约解除',
+        '汐变圜影', '脑力激荡',
+      ];
+      for (const prefix of knownPrefixes) {
+        if (ev.title.includes(prefix)) return prefix;
+      }
+      return null;
+    }
+
+    function packGroupIntoRows(groupEvents) {
+      const sorted = [...groupEvents].sort((a, b) => {
+        const sa = a.start < TIMELINE_START ? TIMELINE_START : a.start;
+        const sb = b.start < TIMELINE_START ? TIMELINE_START : b.start;
+        if (sa !== sb) return sa.localeCompare(sb);
+        return b.end.localeCompare(a.end);
+      });
+
+      const subRows = [];
+      sorted.forEach(ev => {
+        if (!isEventInWindow(ev)) return;
+        const clampedStart = ev.start < TIMELINE_START ? TIMELINE_START : ev.start;
+        const clampedEnd   = ev.end   > TIMELINE_END   ? TIMELINE_END   : ev.end;
+        const sIdx = DAY_INDEX_MAP[clampedStart];
+        const eIdx = DAY_INDEX_MAP[clampedEnd];
+        if (sIdx === undefined || eIdx === undefined) return;
+
+        const occupyEnd = ev.type === 'bar' ? eIdx : Math.min(TIMELINE_DAYS.length - 1, eIdx + 3);
+
+        let placed = false;
+        for (const row of subRows) {
+          const hasOverlap = row.some(item => !(occupyEnd < item.sIdx || sIdx > item.occupyEnd));
+          if (!hasOverlap) {
+            row.push({ ev, sIdx, eIdx, occupyEnd });
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          subRows.push([{ ev, sIdx, eIdx, occupyEnd }]);
+        }
+      });
+      return subRows;
+    }
+
+    function packEventsIntoRows(events) {
+      const categoryBuckets = new Map();
+      events.forEach(ev => {
+        const catOrder = ev.type === 'bar' ? (TAG_CONFIG[ev.tag]?.order ?? 8) : 0;
+        if (!categoryBuckets.has(catOrder)) categoryBuckets.set(catOrder, []);
+        categoryBuckets.get(catOrder).push(ev);
+      });
+
+      const allRows = [];
+      const sortedCatOrders = [...categoryBuckets.keys()].sort((a, b) => a - b);
+
+      sortedCatOrders.forEach(catOrder => {
+        const catEvents = categoryBuckets.get(catOrder);
+        const seriesMap = new Map();
+        const standaloneEvents = [];
+
+        catEvents.forEach(ev => {
+          const sKey = getEventSeries(ev);
+          if (sKey) {
+            if (!seriesMap.has(sKey)) seriesMap.set(sKey, []);
+            seriesMap.get(sKey).push(ev);
+          } else {
+            standaloneEvents.push(ev);
+          }
+        });
+
+        if (standaloneEvents.length > 0) {
+          allRows.push(...packGroupIntoRows(standaloneEvents));
+        }
+
+        const sortedSeries = [...seriesMap.entries()].sort((a, b) => {
+          const minA = a[1].reduce((m, e) => (e.start < m ? e.start : m), '9999-99-99');
+          const minB = b[1].reduce((m, e) => (e.start < m ? e.start : m), '9999-99-99');
+          return minA.localeCompare(minB);
+        });
+        sortedSeries.forEach(([, sEvents]) => {
+          allRows.push(...packGroupIntoRows(sEvents));
+        });
+      });
+
+      return allRows;
+    }
+
+    // ==================== 7. 筛选逻辑 ====================
+    function eventMatchesFilters(ev) {
+      if (!isEventInWindow(ev)) return false;
+      if (state.selectedGames.length > 0 && !state.selectedGames.includes(ev.game)) return false;
+      if (state.hideDone && state.completed[ev.id]) return false;
+
+      if (state.excludedFilters.includes('endgame') && ev.tag === '高难') return false;
+      if (state.excludedFilters.includes('nodes') && ev.type !== 'bar') return false;
+      if (state.excludedFilters.includes('urgent')) {
+        const left = diffDays(TODAY, ev.end);
+        if (left >= 0 && left <= 3) return false;
+      }
+
+      if (state.quickFilter === 'endgame') {
+        if (ev.tag !== '高难') return false;
+      } else if (state.quickFilter === 'nodes') {
+        if (ev.type === 'bar') return false;
+      } else if (state.quickFilter === 'urgent') {
+        const left = diffDays(TODAY, ev.end);
+        if (left < 0 || left > 3) return false;
+      }
+
+      if (state.ddlDate) {
+        if (ev.end < TODAY || ev.end > state.ddlDate) return false;
+      }
+
+      return true;
+    }
+
+    // ==================== 8. 渲染函数群 ====================
+    function getColWidth() {
+      return state.compact ? 30 : 44;
+    }
+
+    function getRowHeight() {
+      return state.compact ? 30 : 34;
+    }
+
+    function renderAll() {
+      renderTopControls();
+      renderHighlights();
+      renderTimelineHeader();
+      renderGanttBody();
+    }
+
+    function renderTopControls() {
+      const windowEvents = EVENTS.filter(isEventInWindow);
+
+      // 时间窗徽章
+      const rangeBadge = document.getElementById('timeline-range-badge');
+      if (rangeBadge) {
+        rangeBadge.textContent = formatYearMonthBadge(TIMELINE_START, TIMELINE_END);
+      }
+
+      // 同步时间小徽章（来自 schedule-data.js 的 meta.updatedAt）
+      const metaBadge = document.getElementById('sync-meta-badge');
+      const modalSyncStatus = document.getElementById('modal-sync-status');
+      if (metaBadge) {
+        if (currentUpdatedAt) {
+          const shortTs = formatMetaTimeShort(currentUpdatedAt);
+          metaBadge.textContent = `同步 ${shortTs}`;
+          metaBadge.title = `最近同步：${currentUpdatedAt}\n摘要：${BASE_DATA.meta?.lastSummary || '无'}\n点击立即检查更新`;
+          metaBadge.classList.remove('hidden');
+        } else {
+          metaBadge.classList.add('hidden');
+        }
+      }
+      if (modalSyncStatus) {
+        modalSyncStatus.textContent = currentUpdatedAt
+          ? `当前版本：${formatMetaTimeShort(currentUpdatedAt)}（${BASE_DATA.meta?.lastSummary || '已同步'}）`
+          : '当前版本：尚未写入 meta.updatedAt（运行 sync_schedule.py 后自动生成）';
+      }
+
+      // 翻月重置按钮高亮状态
+      const resetMonthBtn = document.getElementById('btn-reset-month');
+      if (resetMonthBtn) {
+        if (viewMonthOffset === 0) {
+          resetMonthBtn.textContent = '默认窗';
+          resetMonthBtn.className = 'px-2 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition';
+        } else {
+          const sign = viewMonthOffset > 0 ? `+${viewMonthOffset}` : `${viewMonthOffset}`;
+          resetMonthBtn.textContent = `回默认 (${sign}月)`;
+          resetMonthBtn.className = 'px-2 py-1 text-xs font-semibold rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 transition';
+        }
+      }
+
+      // 动态月份快捷跳转按钮 + 今日按钮
+      const jumpWrap = document.getElementById('month-jump-buttons');
+      if (jumpWrap) {
+        const months = [];
+        TIMELINE_DAYS.forEach(d => {
+          const key = `${d.year}-${String(d.month).padStart(2, '0')}`;
+          if (!months.length || months[months.length - 1].key !== key) {
+            months.push({ key, month: d.month, firstIso: d.iso });
+          }
+        });
+        const monthBtns = months.map(m =>
+          `<button onclick="scrollToDate('${m.firstIso}')" class="px-2 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">${m.month}月</button>`
+        );
+        const todayBtn = `<button id="btn-today" onclick="scrollToDate(TODAY)" class="px-2 py-1 text-xs font-semibold rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 transition">今日 ${formatShortDate(TODAY)}</button>`;
+        if (monthBtns.length === 2) {
+          jumpWrap.innerHTML = monthBtns[0] + todayBtn + monthBtns[1];
+        } else {
+          jumpWrap.innerHTML = monthBtns.join('') + todayBtn;
+        }
+      }
+
+      // 月卡续费提醒角标
+      const mpBadge = document.getElementById('mp-alert-badge');
+      if (mpBadge) {
+        const passes = state.monthlyPasses || [];
+        const urgentCount = passes.filter(mp => {
+          const endIso = addDaysISO(mp.start, Math.max(1, Number(mp.days) || 30) - 1);
+          const left = diffDays(TODAY, endIso);
+          return left <= 3 && left >= -7;
+        }).length;
+        if (urgentCount > 0) {
+          mpBadge.textContent = `⚠️ ${urgentCount}`;
+          mpBadge.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-bold animate-pulse';
+        } else if (passes.length > 0) {
+          mpBadge.textContent = `${passes.length}`;
+          mpBadge.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/25 text-amber-700 dark:text-amber-200 font-bold';
+        } else {
+          mpBadge.className = 'hidden text-[10px] px-1.5 py-0.2 rounded-full font-bold';
+        }
+      }
+
+      // 本地补丁角标
+      const patchBadge = document.getElementById('local-patch-badge');
+      if (patchBadge) {
+        const count = state.localPatches.length;
+        if (count > 0) {
+          patchBadge.textContent = `+${count}`;
+          patchBadge.classList.remove('hidden');
+        } else {
+          patchBadge.classList.add('hidden');
+        }
+      }
+
+      // 整体完成进度
+      const trackableEvents = windowEvents.filter(e => !e.isMonthlyPass);
+      const total = trackableEvents.length;
+      const done = trackableEvents.filter(e => state.completed[e.id]).length;
+      const progressBadge = document.getElementById('overall-progress-badge');
+      if (progressBadge) {
+        progressBadge.textContent = `已完成 ${done}/${total}`;
+      }
+
+      // 全部游戏按钮样式
+      const allBtn = document.getElementById('btn-game-all');
+      if (allBtn) {
+        const isAll = state.selectedGames.length === 0;
+        allBtn.className = isAll
+          ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition border bg-indigo-600 text-white border-indigo-600 shadow-sm'
+          : 'px-2.5 py-1 rounded-full text-xs font-semibold transition border bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
+      }
+
+      // 11 款游戏胶囊
+      const pillsWrap = document.getElementById('game-filter-pills');
+      if (pillsWrap) {
+        pillsWrap.innerHTML = GAMES.map(g => {
+          const active = state.selectedGames.includes(g.id);
+          const remain = trackableEvents.filter(e => e.game === g.id && !state.completed[e.id]).length;
+          return `
+            <button onclick="toggleGameFilter('${g.id}')"
+              style="${active ? `background:${g.bg}; border-color:${g.color}; color:${g.color};` : ''}"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition ${
+                active
+                  ? 'font-semibold shadow-sm'
+                  : 'bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+              }">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color}"></span>
+              <span>${g.short}</span>
+              <span class="text-[10px] opacity-75">${remain}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 快捷过滤按钮状态
+      const quickBtns = [
+        { id: 'btn-filter-endgame', key: 'endgame', label: '⚔️ 深渊 / 高难', excludeLabel: '🚫 排除深渊/高难', activeCls: 'bg-orange-500/15 text-orange-600 dark:text-orange-300 border-orange-500/40' },
+        { id: 'btn-filter-nodes',   key: 'nodes',   label: '◆ 直播 / 更新',  excludeLabel: '🚫 排除直播/更新', activeCls: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/40' },
+        { id: 'btn-filter-urgent',  key: 'urgent',  label: '🔥 3天内截止',   excludeLabel: '🚫 排除3天内截止', activeCls: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40' },
+      ];
+      quickBtns.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        const isActive = state.quickFilter === item.key;
+        const isExcluded = state.excludedFilters.includes(item.key);
+        el.textContent = isExcluded ? item.excludeLabel : item.label;
+        el.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition select-none ${
+          isExcluded
+            ? 'border-dashed border-rose-500/60 bg-rose-500/10 text-rose-600 dark:text-rose-300 line-through decoration-rose-400/70'
+            : isActive
+            ? item.activeCls
+            : 'bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-700'
+        }`;
+      });
+
+      const hideBtn = document.getElementById('btn-hide-done');
+      if (hideBtn) {
+        hideBtn.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+          state.hideDone
+            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40'
+            : 'bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-700'
+        }`;
+      }
+
+      // 折叠全部按钮文案
+      const btnCollapseAll = document.getElementById('btn-collapse-all');
+      if (btnCollapseAll) {
+        const allCollapsed = GAMES.every(g => state.collapsed[g.id]);
+        btnCollapseAll.textContent = allCollapsed ? '全部展开' : '全部折叠';
+      }
+
+      // DDL 统计徽章与清除按钮
+      const ddlInput = document.getElementById('ddl-input');
+      if (ddlInput) {
+        const clampedMin = TODAY < TIMELINE_START ? TIMELINE_START : (TODAY > TIMELINE_END ? TIMELINE_END : TODAY);
+        ddlInput.min = clampedMin;
+        ddlInput.max = TIMELINE_END;
+      }
+      const ddlBadge = document.getElementById('ddl-count-badge');
+      const ddlClear = document.getElementById('btn-clear-ddl');
+      if (ddlBadge && ddlClear) {
+        if (state.ddlDate) {
+          const pendingBeforeDdl = EVENTS.filter(ev => eventMatchesFilters(ev) && !state.completed[ev.id]).length;
+          ddlBadge.textContent = `待做 ${pendingBeforeDdl} 项`;
+          ddlBadge.classList.remove('hidden');
+          ddlClear.classList.remove('hidden');
+          ddlClear.classList.add('inline-flex');
+        } else {
+          ddlBadge.classList.add('hidden');
+          ddlClear.classList.add('hidden');
+          ddlClear.classList.remove('inline-flex');
+        }
+      }
+    }
+
+    function renderHighlights() {
+      const bar = document.getElementById('highlights-bar');
+      if (!bar) return;
+      if (!HIGHLIGHTS.length) {
+        bar.innerHTML = `<span class="text-xs text-slate-400">暂无防漏重点</span>`;
+        return;
+      }
+      bar.innerHTML = HIGHLIGHTS.map((item, idx) => {
+        const gameBadges = (item.games || []).map(gid => {
+          const g = GAME_MAP[gid];
+          if (!g) return '';
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[10px] font-medium text-slate-700 dark:text-slate-200">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${g.color}"></span>${g.short}
+          </span>`;
+        }).join('');
+        return `
+          <button onclick="highlightByIndex(${idx})"
+            onmouseenter="showHighlightTooltip(event, ${idx})"
+            onmousemove="moveTooltip(event)"
+            onmouseleave="hideTooltip()"
+            class="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-400/35 bg-amber-50/70 dark:bg-amber-500/10 hover:bg-amber-100/80 dark:hover:bg-amber-500/20 text-xs transition max-w-full text-left">
+            <span class="font-semibold text-amber-800 dark:text-amber-200 whitespace-nowrap">${escapeHtml(item.label)}</span>
+            <span class="inline-flex flex-wrap items-center gap-1">${gameBadges}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTimelineHeader() {
+      const wrap = document.getElementById('header-dates-wrap');
+      if (!wrap) return;
+      const colW = getColWidth();
+
+      const monthGroups = [];
+      TIMELINE_DAYS.forEach(d => {
+        const key = `${d.year}年${d.month}月`;
+        const last = monthGroups[monthGroups.length - 1];
+        if (!last || last.key !== key) {
+          const isNewYear = monthGroups.length > 0 && d.year > monthGroups[monthGroups.length - 1].year;
+          monthGroups.push({ key, year: d.year, count: 1, isNewYear });
+        } else {
+          last.count++;
+        }
+      });
+
+      const monthRowHtml = `
+        <div class="flex border-b border-slate-200/70 dark:border-slate-800/80">
+          ${monthGroups.map((mg, i) => `
+            <div style="width:${mg.count * colW}px;" class="px-3 py-1 text-[11px] font-bold tracking-wide flex items-center gap-2 ${
+              i > 0 ? 'border-l-2 border-indigo-500/70 bg-indigo-500/5 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300'
+            }">
+              <span>${mg.key}</span>
+              ${mg.isNewYear ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-500 dark:text-indigo-300">跨年</span>' : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      const dayRowHtml = `
+        <div class="flex">
+          ${TIMELINE_DAYS.map(d => {
+            const isDdl = state.ddlDate && d.iso === state.ddlDate;
+            const isNewMonthCol = d.isMonthStart && d.idx > 0;
+            return `
+              <div data-date="${d.iso}" style="width:${colW}px;" class="shrink-0 py-1.5 text-center border-r border-slate-200/50 dark:border-slate-800/60 select-none relative ${
+                isNewMonthCol ? 'border-l-2 border-l-indigo-500/70' : ''
+              } ${
+                d.isToday
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold'
+                  : isDdl
+                  ? 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 font-bold'
+                  : d.isWeekend
+                  ? 'bg-slate-100/80 dark:bg-slate-800/35 text-slate-500 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-300'
+              }">
+                <div class="text-[11px] leading-tight">${d.day}</div>
+                <div class="text-[9px] opacity-75 leading-tight mt-0.5">${
+                  d.isToday ? '今日' : isDdl ? 'DDL' : WEEKDAYS_CN[d.weekday]
+                }</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      wrap.innerHTML = monthRowHtml + dayRowHtml;
+    }
+
+    function renderGanttBody() {
+      const body = document.getElementById('gantt-body');
+      if (!body) return;
+
+      if (!window.GACHA_SCHEDULE_DATA && EVENTS.length === 0) {
+        body.innerHTML = `
+          <div class="p-10 text-center space-y-2">
+            <div class="text-sm font-bold text-rose-500">未加载到 schedule-data.js</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+              请确认 <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">schedule-data.js</code> 与本 <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">index.html</code> 放在同一个文件夹中，然后刷新页面。
+            </div>
+          </div>`;
+        return;
+      }
+
+      const colW = getColWidth();
+      const rowH = getRowHeight();
+      const totalGridW = TIMELINE_DAYS.length * colW;
+      const todayIdx = DAY_INDEX_MAP[TODAY];
+      const ddlIdx = state.ddlDate ? DAY_INDEX_MAP[state.ddlDate] : -1;
+
+      const visibleGames = GAMES.filter(g => state.selectedGames.length === 0 || state.selectedGames.includes(g.id));
+
+      const lanesHtml = visibleGames.map(game => {
+        const gameWindowEvents = EVENTS.filter(ev => ev.game === game.id && isEventInWindow(ev));
+        const gameEvents = gameWindowEvents.filter(ev => eventMatchesFilters(ev));
+        const trackableGameEvents = gameWindowEvents.filter(ev => !ev.isMonthlyPass);
+        const totalGameEvents = trackableGameEvents.length;
+        const doneGameEvents = trackableGameEvents.filter(ev => state.completed[ev.id]).length;
+        const isCollapsed = !!state.collapsed[game.id];
+
+        const subRows = isCollapsed ? [] : packEventsIntoRows(gameEvents);
+        const laneBodyHeight = isCollapsed
+          ? 44
+          : Math.max(52, subRows.length * rowH + 14);
+
+        const gridColsBg = TIMELINE_DAYS.map(d => {
+          const isNewMonthCol = d.isMonthStart && d.idx > 0;
+          return `<div style="width:${colW}px;" class="shrink-0 h-full border-r border-slate-200/40 dark:border-slate-800/45 ${
+            isNewMonthCol ? 'border-l-2 border-l-indigo-500/50' : ''
+          } ${
+            d.isToday
+              ? 'bg-rose-500/[0.045]'
+              : d.isWeekend
+              ? 'bg-slate-100/55 dark:bg-slate-800/[0.22]'
+              : ''
+          }"></div>`;
+        }).join('');
+
+        let itemsHtml = '';
+        if (!isCollapsed) {
+          subRows.forEach((row, rIdx) => {
+            const topPx = 7 + rIdx * rowH;
+            row.forEach(({ ev, sIdx, eIdx }) => {
+              const isDone = !!state.completed[ev.id];
+              const isEstimated = ev.confidence === 'estimated';
+              const leftPx = sIdx * colW;
+              const spanDays = eIdx - sIdx + 1;
+              const widthPx = Math.max(colW - 4, spanDays * colW - 4);
+              const safeId = escapeHtml(ev.id);
+              const displayTitle = escapeHtml(getDisplayTitle(ev));
+
+              if (ev.type === 'bar') {
+                const tagMeta = TAG_CONFIG[ev.tag] || TAG_CONFIG['活动'];
+                const isMain = ev.tag === '主活动';
+                const isMp = !!ev.isMonthlyPass;
+                const mpLeft = isMp ? diffDays(TODAY, ev.end) : 999;
+                const isMpUrgent = isMp && mpLeft <= 3;
+                const barH = state.compact ? 22 : 26;
+                const barBg = isMp
+                  ? (isMpUrgent ? 'rgba(244, 63, 94, 0.16)' : 'rgba(245, 158, 11, 0.14)')
+                  : game.bg;
+                const barBorder = isMp
+                  ? (isMpUrgent ? '#F43F5E' : 'rgba(245, 158, 11, 0.65)')
+                  : (isMain ? game.color : game.border);
+
+                itemsHtml += `
+                  <div onclick="openDrawer('${safeId}')"
+                    onmouseenter="showEventTooltip(event, '${safeId}')"
+                    onmousemove="moveTooltip(event)"
+                    onmouseleave="hideTooltip()"
+                    style="left:${leftPx + 2}px; top:${topPx}px; width:${widthPx}px; height:${barH}px; background:${barBg}; border-color:${barBorder};"
+                    class="gantt-bar absolute rounded-lg border ${(isMain || isMpUrgent) ? 'border-[1.5px] shadow-sm' : ''} ${isEstimated ? 'border-dashed' : ''} cursor-pointer flex items-center px-1.5 gap-1.5 select-none overflow-hidden ${
+                      isDone ? 'opacity-40 line-through grayscale-[0.4]' : ''
+                    }">
+                    ${isDone ? '<span class="text-[10px] text-emerald-500 font-bold shrink-0">✓</span>' : `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${game.color}"></span>`}
+                    ${ev.tag && !state.compact && widthPx >= 76 ? `<span class="text-[9px] px-1 py-0.2 rounded border font-semibold shrink-0 ${tagMeta.cls}">${escapeHtml(ev.tag)}</span>` : ''}
+                    <span class="text-[11px] font-medium text-slate-800 dark:text-slate-100 truncate min-w-0 flex-1">${displayTitle}</span>
+                  </div>
+                `;
+              } else {
+                const isStream = ev.type === 'stream';
+                const nodeColor = isStream ? '#F59E0B' : '#A855F7';
+                const nodeGlow = isStream ? '0 0 10px rgba(245, 158, 11, 0.55)' : '0 0 10px rgba(168, 85, 247, 0.55)';
+                const centerLeft = leftPx + colW / 2 - 7;
+
+                itemsHtml += `
+                  <div onclick="openDrawer('${safeId}')"
+                    onmouseenter="showEventTooltip(event, '${safeId}')"
+                    onmousemove="moveTooltip(event)"
+                    onmouseleave="hideTooltip()"
+                    style="left:${centerLeft}px; top:${topPx + 4}px;"
+                    class="node-wrap absolute flex items-center gap-2 cursor-pointer z-20 select-none ${isDone ? 'opacity-40 line-through' : ''}">
+                    <div class="diamond-node w-3.5 h-3.5 rounded-[3px] shrink-0 border border-white/80 dark:border-slate-900"
+                         style="background:${nodeColor}; box-shadow:${nodeGlow};"></div>
+                    <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap shadow-sm border ${isEstimated ? 'border-dashed' : ''} ${
+                      isStream
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-200 border-amber-500/35'
+                        : 'bg-purple-500/15 text-purple-700 dark:text-purple-200 border-purple-500/35'
+                    }">
+                      ${isStream ? '📺' : '🚀'} ${displayTitle}
+                    </span>
+                  </div>
+                `;
+              }
+            });
+          });
+        } else {
+          itemsHtml = `
+            <div class="absolute inset-0 flex items-center pl-4 text-xs text-slate-400 dark:text-slate-500 italic pointer-events-none">
+              已折叠（当前筛选下有 ${gameEvents.length} 项活动，点击左侧泳道展开）
+            </div>
+          `;
+        }
+
+        return `
+          <div id="lane-${game.id}" class="flex border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+            <div onclick="toggleLaneCollapse('${game.id}')" style="width: var(--lane-w); min-height:${laneBodyHeight}px;"
+                 class="sticky left-0 z-20 shrink-0 bg-white/95 dark:bg-[#11151E]/95 backdrop-blur-sm border-r border-slate-200 dark:border-slate-800 px-3 py-2.5 flex flex-col justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-[#161C29] transition select-none">
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${game.color}"></span>
+                  <span class="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">${game.name}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 shrink-0">${isCollapsed ? '▸' : '▾'}</span>
+              </div>
+              <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 pl-4">
+                <span>${game.server}</span>
+                <span>${doneGameEvents}/${totalGameEvents} 完成</span>
+              </div>
+            </div>
+
+            <div style="width:${totalGridW}px; min-height:${laneBodyHeight}px;" class="relative shrink-0">
+              <div class="absolute inset-0 flex pointer-events-none">${gridColsBg}</div>
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const todayLineHtml = todayIdx !== undefined
+        ? `<div style="left: calc(var(--lane-w) + ${todayIdx * colW + colW / 2}px);"
+                class="absolute top-0 bottom-0 w-[2px] bg-rose-500/80 pointer-events-none z-20 shadow-[0_0_8px_rgba(244,63,94,0.5)]"></div>`
+        : '';
+
+      const ddlLineHtml = ddlIdx >= 0
+        ? `<div style="left: calc(var(--lane-w) + ${(ddlIdx + 1) * colW - 1}px);"
+                class="absolute top-0 bottom-0 w-0 border-l-2 border-dashed border-fuchsia-500 pointer-events-none z-20"></div>`
+        : '';
+
+      const emptyHint = visibleGames.length === 0
+        ? `<div class="p-10 text-center text-sm text-slate-400">没有匹配的游戏泳道</div>`
+        : '';
+
+      body.innerHTML = lanesHtml + todayLineHtml + ddlLineHtml + emptyHint;
+    }
+
+    // ==================== 9. 交互控制函数 ====================
+    function toggleTheme() {
+      state.dark = !state.dark;
+      applyThemeAndDensity();
+      saveState();
+    }
+
+    function toggleDensity() {
+      state.compact = !state.compact;
+      applyThemeAndDensity();
+      saveState();
+      renderAll();
+    }
+
+    function toggleLaneCollapse(gameId) {
+      state.collapsed[gameId] = !state.collapsed[gameId];
+      saveState();
+      renderAll();
+    }
+
+    function toggleAllCollapse() {
+      const allCollapsed = GAMES.every(g => state.collapsed[g.id]);
+      GAMES.forEach(g => {
+        state.collapsed[g.id] = !allCollapsed;
+      });
+      saveState();
+      renderAll();
+    }
+
+    function toggleGameFilter(gameId) {
+      const idx = state.selectedGames.indexOf(gameId);
+      if (idx >= 0) {
+        state.selectedGames.splice(idx, 1);
+      } else {
+        state.selectedGames.push(gameId);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearGameFilter() {
+      state.selectedGames = [];
+      saveState();
+      renderAll();
+    }
+
+    function toggleQuickFilter(e, key) {
+      const isShift = !!(e && e.shiftKey);
+      if (isShift) {
+        const idx = state.excludedFilters.indexOf(key);
+        if (idx >= 0) {
+          state.excludedFilters.splice(idx, 1);
+        } else {
+          state.excludedFilters.push(key);
+          if (state.quickFilter === key) state.quickFilter = null;
+        }
+      } else {
+        const exIdx = state.excludedFilters.indexOf(key);
+        if (exIdx >= 0) {
+          state.excludedFilters.splice(exIdx, 1);
+        } else {
+          state.quickFilter = state.quickFilter === key ? null : key;
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleHideDone() {
+      state.hideDone = !state.hideDone;
+      saveState();
+      renderAll();
+    }
+
+    function onDdlChange(val) {
+      state.ddlDate = val || '';
+      saveState();
+      renderAll();
+      if (state.ddlDate) {
+        scrollToDate(state.ddlDate);
+      }
+    }
+
+    function clearDdl() {
+      state.ddlDate = '';
+      const ddlInput = document.getElementById('ddl-input');
+      if (ddlInput) ddlInput.value = '';
+      saveState();
+      renderAll();
+    }
+
+    function toggleComplete(eventId) {
+      state.completed[eventId] = !state.completed[eventId];
+      saveState();
+      renderAll();
+      const drawer = document.getElementById('detail-drawer');
+      if (drawer && !drawer.classList.contains('translate-x-full')) {
+        openDrawer(eventId);
+      }
+    }
+
+    function scrollToDate(iso) {
+      const scroller = document.getElementById('gantt-scroller');
+      if (!scroller) return;
+      let targetIso = iso;
+      if (DAY_INDEX_MAP[targetIso] === undefined) {
+        targetIso = iso < TIMELINE_START ? TIMELINE_START : TIMELINE_END;
+      }
+      const idx = DAY_INDEX_MAP[targetIso];
+      if (idx === undefined) return;
+      const colW = getColWidth();
+      const targetLeft = Math.max(0, idx * colW - 140);
+      scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    }
+
+    function highlightByIndex(idx) {
+      const item = HIGHLIGHTS[idx];
+      if (!item) return;
+      scrollToDate(item.date);
+
+      let needRerender = false;
+      (item.games || []).forEach(gid => {
+        if (state.collapsed[gid]) {
+          state.collapsed[gid] = false;
+          needRerender = true;
+        }
+      });
+      if (needRerender) {
+        saveState();
+        renderAll();
+      }
+
+      setTimeout(() => {
+        (item.games || []).forEach(gid => {
+          const laneEl = document.getElementById(`lane-${gid}`);
+          if (laneEl) {
+            laneEl.classList.remove('pulse-highlight');
+            void laneEl.offsetWidth;
+            laneEl.classList.add('pulse-highlight');
+          }
+        });
+      }, 60);
+    }
+
+    // ==================== 10. Tooltip 与详情抽屉 ====================
+    function showEventTooltip(e, eventId) {
+      const ev = EVENTS.find(x => x.id === eventId);
+      if (!ev) return;
+      const game = GAME_MAP[ev.game];
+      if (!game) return;
+      const left = diffDays(TODAY, ev.end);
+      const statusText = left < 0
+        ? '<span class="text-slate-400">已结束</span>'
+        : left === 0
+        ? '<span class="text-rose-500 font-bold">今天截止！</span>'
+        : `<span class="${left <= 3 ? 'text-rose-500 font-bold' : 'text-emerald-500 font-semibold'}">距截止还剩 ${left} 天</span>`;
+
+      const tip = document.getElementById('tooltip');
+      tip.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="inline-flex items-center gap-1.5 font-semibold" style="color:${game.color}">
+            <span class="w-2 h-2 rounded-full" style="background:${game.color}"></span>${game.name}
+          </span>
+          <div class="flex items-center gap-1">
+            ${ev.confidence === 'estimated' ? '<span class="text-[9px] px-1.5 py-0.5 rounded border border-dashed border-amber-500/50 text-amber-600 dark:text-amber-300">估算</span>' : ''}
+            ${ev.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${(TAG_CONFIG[ev.tag] || TAG_CONFIG['活动']).cls}">${escapeHtml(ev.tag)}</span>` : ''}
+          </div>
+        </div>
+        <div class="font-bold text-slate-900 dark:text-white text-[13px] mb-1">${escapeHtml(ev.title)}</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-3 mb-1.5">
+          <span>${ev.start}${ev.start !== ev.end ? ' — ' + ev.end : ''}</span>
+          ${statusText}
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(ev.desc || '')}</p>
+        <div class="mt-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">
+          点击查看详情或勾选打卡
+        </div>
+      `;
+      tip.classList.remove('hidden');
+      moveTooltip(e);
+    }
+
+    function showHighlightTooltip(e, idx) {
+      const item = HIGHLIGHTS[idx];
+      if (!item) return;
+      const tip = document.getElementById('tooltip');
+      tip.innerHTML = `
+        <div class="font-bold text-amber-600 dark:text-amber-300 mb-1">⚡ ${escapeHtml(item.label)}</div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(item.detail || '')}</p>
+        <div class="mt-1.5 text-[10px] text-slate-400">点击定位至时间轴并高亮对应游戏泳道</div>
+      `;
+      tip.classList.remove('hidden');
+      moveTooltip(e);
+    }
+
+    function moveTooltip(e) {
+      const tip = document.getElementById('tooltip');
+      if (!tip || tip.classList.contains('hidden')) return;
+      const pad = 14;
+      const rect = tip.getBoundingClientRect();
+      let x = e.clientX + pad;
+      let y = e.clientY + pad;
+      if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+      tip.style.left = `${Math.max(8, x)}px`;
+      tip.style.top = `${Math.max(8, y)}px`;
+    }
+
+    function hideTooltip() {
+      const tip = document.getElementById('tooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
+    function openDrawer(eventId) {
+      const ev = EVENTS.find(x => x.id === eventId);
+      if (!ev) return;
+      const game = GAME_MAP[ev.game];
+      if (!game) return;
+      const isDone = !!state.completed[ev.id];
+      const left = diffDays(TODAY, ev.end);
+      const duration = diffDays(ev.start, ev.end) + 1;
+      const safeId = escapeHtml(ev.id);
+
+      const content = document.getElementById('drawer-content');
+      content.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${game.color}"></span>
+              <span class="text-xs font-bold" style="color:${game.color}">${game.name}</span>
+              <span class="text-[11px] text-slate-400">· ${game.server}</span>
+              ${ev.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${(TAG_CONFIG[ev.tag] || TAG_CONFIG['活动']).cls}">${escapeHtml(ev.tag)}</span>` : ''}
+              ${ev.confidence === 'estimated' ? '<span class="text-[10px] px-1.5 py-0.5 rounded border border-dashed border-amber-500/50 text-amber-600 dark:text-amber-300">估算排期</span>' : ''}
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(ev.title)}</h2>
+            <div class="text-[10px] font-mono text-slate-400 mt-1">ID: ${safeId}</div>
+          </div>
+          <button onclick="closeDrawer()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition text-lg">
+            ×
+          </button>
+        </div>
+
+        <div class="py-4 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+              <div class="text-[11px] text-slate-400 mb-1">真实排期时间 (UTC+8)</div>
+              <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                ${ev.start}${ev.start !== ev.end ? `<br><span class="text-xs text-slate-400">至</span> ${ev.end}` : '（单日节点）'}
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60">
+              <div class="text-[11px] text-slate-400 mb-1">剩余时间 / 跨度</div>
+              <div class="text-sm font-bold ${left <= 3 && left >= 0 ? 'text-rose-500' : 'text-emerald-500'}">
+                ${left < 0 ? '已结束' : left === 0 ? '今日截止' : `还剩 ${left} 天`}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">共持续 ${duration} 天</div>
+            </div>
+          </div>
+
+          ${ev.series ? `
+          <div class="px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
+            <span>所属周期系列</span>
+            <span class="font-bold">${escapeHtml(ev.series)}</span>
+          </div>` : ''}
+
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">活动详情与备忘</div>
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(ev.desc || '暂无详细说明')}</p>
+            ${ev.sourceUrl ? `
+            <a href="${escapeHtml(ev.sourceUrl)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 mt-2.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+              查看官方公告信源 ↗
+            </a>` : ''}
+          </div>
+
+          ${ev.isMonthlyPass ? `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="renewMonthlyPass('${escapeHtml(ev.monthlyPassId)}', true)"
+              class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center justify-center gap-1.5">
+              <span>🔄 一键续费</span>
+            </button>
+            <button onclick="closeDrawer(); editMonthlyPass('${escapeHtml(ev.monthlyPassId)}')"
+              class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center justify-center gap-1.5">
+              <span>✏️ 编辑 / 管理</span>
+            </button>
+          </div>
+          ` : `
+          <button onclick="toggleComplete('${safeId}')"
+            class="w-full py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${
+              isDone
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+            }">
+            <span>${isDone ? '✓ 已完成（点击取消打卡）' : '○ 标记为已完成'}</span>
+          </button>`}
+        </div>
+      `;
+
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      document.getElementById('detail-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.getElementById('detail-drawer').classList.add('translate-x-full');
+    }
+
+    // ==================== 11. 补丁解析、导入弹窗与导出 schedule-data.js ====================
+    function openPatchModal() {
+      const backdrop = document.getElementById('patch-modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      syncAutoReloadCheckboxes();
+      renderLocalPatchesList();
+    }
+
+    function closePatchModal() {
+      const backdrop = document.getElementById('patch-modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function parsePastedCode(rawText) {
+      if (!rawText || !rawText.trim()) {
+        throw new Error('请先粘贴输出的数据代码块');
+      }
+      let cleaned = rawText.trim()
+        .replace(/^```(?:javascript|js|json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      try {
+        const obj = JSON.parse(cleaned);
+        if (Array.isArray(obj)) return normalizePatchObject({ upsert: obj });
+        return normalizePatchObject(obj);
+      } catch (_) {}
+
+      const hasDecls = /(?:^|\n)\s*(?:const|let|var)\s+(?:ADD_EVENTS|UPDATE_EVENTS|TIMELINE_UPDATE|HIGHLIGHTS_PATCH|CANCEL_EVENTS|PATCH)\b/.test(cleaned);
+      if (hasDecls) {
+        const runner = new Function(`
+          "use strict";
+          ${cleaned}
+          if (typeof PATCH !== 'undefined' && PATCH) return PATCH;
+          return {
+            TIMELINE_UPDATE: typeof TIMELINE_UPDATE !== 'undefined' ? TIMELINE_UPDATE : undefined,
+            ADD_EVENTS: typeof ADD_EVENTS !== 'undefined' ? ADD_EVENTS : undefined,
+            UPDATE_EVENTS: typeof UPDATE_EVENTS !== 'undefined' ? UPDATE_EVENTS : undefined,
+            CANCEL_EVENTS: typeof CANCEL_EVENTS !== 'undefined' ? CANCEL_EVENTS : undefined,
+            HIGHLIGHTS_PATCH: typeof HIGHLIGHTS_PATCH !== 'undefined' ? HIGHLIGHTS_PATCH : undefined
+          };
+        `);
+        return normalizePatchObject(runner());
+      }
+
+      const exprRunner = new Function(`"use strict"; return (${cleaned});`);
+      const res = exprRunner();
+      if (Array.isArray(res)) return normalizePatchObject({ upsert: res });
+      return normalizePatchObject(res);
+    }
+
+    function previewPatchInput() {
+      const input = document.getElementById('patch-input');
+      const previewBox = document.getElementById('patch-preview-box');
+      const statusMsg = document.getElementById('patch-status-msg');
+      const applyBtn = document.getElementById('btn-apply-patch');
+
+      pendingParsedPatch = null;
+      applyBtn.disabled = true;
+
+      try {
+        const patch = parsePastedCode(input.value);
+        if (!patch) throw new Error('未能识别有效的数据结构');
+
+        const existingIds = new Set(EVENTS.map(e => e.id));
+        const addItems = patch.upsert.filter(e => !existingIds.has(e.id));
+        const updItems = patch.upsert.filter(e => existingIds.has(e.id));
+        const cancelItems = patch.cancel.filter(id => existingIds.has(id));
+        const totalOps = addItems.length + updItems.length + cancelItems.length
+          + (patch.timeline ? 1 : 0)
+          + (patch.highlights ? 1 : 0)
+          + patch.highlightsAdd.length;
+
+        if (totalOps === 0) {
+          statusMsg.className = 'text-xs ml-1 text-amber-600 dark:text-amber-400 font-medium';
+          statusMsg.textContent = '解析成功，但无有效变动（空补丁）';
+          previewBox.classList.add('hidden');
+          return;
+        }
+
+        pendingParsedPatch = patch;
+        applyBtn.disabled = false;
+        statusMsg.className = 'text-xs ml-1 text-emerald-600 dark:text-emerald-400 font-semibold';
+        statusMsg.textContent = `解析成功：新增 ${addItems.length}、更新 ${updItems.length}、取消 ${cancelItems.length}`;
+
+        const rows = [];
+        if (patch.timeline) {
+          rows.push(`<div class="text-indigo-600 dark:text-indigo-300 font-semibold">📅 时间窗滚动：${patch.timeline.start} — ${patch.timeline.end}</div>`);
+        }
+        addItems.forEach(ev => {
+          const g = GAME_MAP[ev.game];
+          rows.push(`<div class="flex items-center gap-2"><span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-bold">ADD</span><span class="font-semibold" style="color:${g?.color || '#888'}">${g?.short || ev.game}</span><span class="text-slate-700 dark:text-slate-200">${escapeHtml(ev.title)}</span><span class="text-slate-400 ml-auto font-mono">${ev.start} ~ ${ev.end || ev.start}</span></div>`);
+        });
+        updItems.forEach(ev => {
+          const oldEv = EVENTS.find(x => x.id === ev.id);
+          const g = GAME_MAP[ev.game || oldEv?.game];
+          rows.push(`<div class="flex items-center gap-2"><span class="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold">UPD</span><span class="font-semibold" style="color:${g?.color || '#888'}">${g?.short || ev.game || oldEv?.game}</span><span class="text-slate-700 dark:text-slate-200">${escapeHtml(ev.title || oldEv?.title || ev.id)}</span><span class="text-slate-400 ml-auto font-mono">${ev.id}</span></div>`);
+        });
+        cancelItems.forEach(id => {
+          const oldEv = EVENTS.find(x => x.id === id);
+          rows.push(`<div class="flex items-center gap-2"><span class="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold">DEL</span><span class="text-slate-500 line-through">${escapeHtml(oldEv?.title || id)}</span></div>`);
+        });
+        if (patch.highlights) {
+          rows.push(`<div class="text-amber-600 dark:text-amber-300 font-semibold">⚡ 将更新顶部防漏重点（共 ${patch.highlights.length} 条）</div>`);
+        }
+
+        previewBox.innerHTML = rows.join('');
+        previewBox.classList.remove('hidden');
+      } catch (err) {
+        statusMsg.className = 'text-xs ml-1 text-rose-500 font-medium';
+        statusMsg.textContent = `解析失败：${err.message}`;
+        previewBox.classList.add('hidden');
+      }
+    }
+
+    function applyParsedPatch() {
+      if (!pendingParsedPatch) return;
+      state.localPatches.push({
+        ...pendingParsedPatch,
+        importedAt: new Date().toISOString()
+      });
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      renderLocalPatchesList();
+
+      document.getElementById('patch-input').value = '';
+      document.getElementById('patch-preview-box').classList.add('hidden');
+      document.getElementById('patch-status-msg').textContent = '';
+      document.getElementById('btn-apply-patch').disabled = true;
+      pendingParsedPatch = null;
+      showToast('✅ 增量补丁已导入并生效');
+    }
+
+    function renderLocalPatchesList() {
+      const wrap = document.getElementById('local-patches-list');
+      const clearBtn = document.getElementById('btn-clear-local-patches');
+      if (!wrap) return;
+
+      if (!state.localPatches.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-400 py-1">当前无暂存补丁，页面正完全展示 schedule-data.js 中的数据。</div>`;
+        if (clearBtn) clearBtn.classList.add('hidden');
+        return;
+      }
+
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      wrap.innerHTML = state.localPatches.map((p, idx) => {
+        const parts = [];
+        if (p.timeline) parts.push(`滚动时间窗 ${p.timeline.start}~${p.timeline.end}`);
+        if (p.upsert?.length) parts.push(`新增/更新 ${p.upsert.length} 项`);
+        if (p.cancel?.length) parts.push(`取消 ${p.cancel.length} 项`);
+        if (p.highlights?.length) parts.push(`更新防漏重点`);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 text-xs">
+            <div class="min-w-0">
+              <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-300">#${idx + 1} (${escapeHtml(p.date || '')})</span>
+              <span class="text-slate-600 dark:text-slate-300 ml-2">${parts.join(' · ') || '空补丁'}</span>
+            </div>
+            <button onclick="removeLocalPatch(${idx})" class="text-[11px] text-rose-500 hover:underline shrink-0">撤销</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeLocalPatch(idx) {
+      state.localPatches.splice(idx, 1);
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      renderLocalPatchesList();
+      showToast('已撤销该条本地补丁');
+    }
+
+    function clearAllLocalPatches() {
+      if (!confirm('确认清空所有浏览器本地暂存补丁吗？（如果你刚刚导出了最新 schedule-data.js 并覆盖了本地文件，可以放心清空）')) return;
+      state.localPatches = [];
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      renderLocalPatchesList();
+      showToast('已清空本地暂存补丁');
+    }
+
+    function fillSamplePatch() {
+      const sample = `const ADD_EVENTS = [
+  {
+    id: 'al-202612-maint-sample',
+    game: 'al',
+    type: 'bar',
+    tag: '福利',
+    title: '周四港区改建补偿示例',
+    start: '2026-12-10',
+    end: '2026-12-17',
+    confidence: 'confirmed',
+    sourceUrl: 'https://space.bilibili.com/233114659',
+    desc: '示例增量条目：点击「解析预览」即可查看效果，测试完可在下方列表一键撤销。'
+  }
+];`;
+      document.getElementById('patch-input').value = sample;
+      previewPatchInput();
+    }
+
+    function exportMergedScheduleData() {
+      const defaultWin = computeSmartWindow(TODAY || getLocalTodayISO(), 0);
+      const merged = {
+        meta: {
+          ...(BASE_DATA.meta || {}),
+          updatedAt: new Date().toISOString()
+        },
+        timeline: {
+          start: defaultWin.start,
+          end: defaultWin.end,
+          storageKey: STORAGE_KEY
+        },
+        events: EVENTS.filter(e => !e.isMonthlyPass),
+        highlights: HIGHLIGHTS,
+        monthlyPasses: state.monthlyPasses || [],
+        patches: []
+      };
+
+      const fileContent = `// ============================================================================\n`
+        + `// 多游戏限时活动跨月甘特图 — 独立数据文件 (schedule-data.js)\n`
+        + `// 导出归档时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n`
+        + `// ============================================================================\n\n`
+        + `window.GACHA_SCHEDULE_DATA = ${JSON.stringify(merged, null, 2)};\n`;
+
+      const blob = new Blob([fileContent], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'schedule-data.js';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('💾 已导出合并版 schedule-data.js，覆盖本地文件即可归档');
+    }
+
+    // ==================== 11.5 月卡周期管理与续费提醒 ====================
+    function populateMonthlyPassGames() {
+      const sel = document.getElementById('mp-game-select');
+      if (!sel || sel.options.length > 0) return;
+      sel.innerHTML = GAMES.map(g => `<option value="${g.id}">${g.name}（${g.server}）</option>`).join('');
+    }
+
+    function openMonthlyPassModal() {
+      populateMonthlyPassGames();
+      const backdrop = document.getElementById('mp-modal-backdrop');
+      if (!backdrop) return;
+      const startInput = document.getElementById('mp-start-input');
+      if (startInput && !startInput.value) {
+        startInput.value = TODAY || getLocalTodayISO();
+      }
+      updateMonthlyPassPreview();
+      renderMonthlyPassList();
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeMonthlyPassModal() {
+      const backdrop = document.getElementById('mp-modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function setMonthlyPassDays(days) {
+      const el = document.getElementById('mp-days-input');
+      if (el) {
+        el.value = String(days);
+        updateMonthlyPassPreview();
+      }
+    }
+
+    function updateMonthlyPassPreview() {
+      const startVal = document.getElementById('mp-start-input')?.value;
+      const daysVal = parseInt(document.getElementById('mp-days-input')?.value, 10);
+      const preview = document.getElementById('mp-calc-preview');
+      if (!preview) return;
+      if (!startVal || isNaN(daysVal) || daysVal < 1) {
+        preview.textContent = '请选择有效的起始日期与天数';
+        return;
+      }
+      const endIso = addDaysISO(startVal, daysVal - 1);
+      const left = diffDays(TODAY || getLocalTodayISO(), endIso);
+      const leftHint = left < 0
+        ? `已过期 ${Math.abs(left)} 天`
+        : left === 0
+        ? '今日到期'
+        : `距到期还剩 ${left} 天`;
+      preview.innerHTML = `到期日：<span class="font-mono font-semibold text-slate-700 dark:text-slate-200">${endIso}</span>（共 ${daysVal} 天 · ${leftHint}）`;
+    }
+
+    function resetMonthlyPassForm() {
+      const editId = document.getElementById('mp-edit-id');
+      if (editId) editId.value = '';
+      const labelInput = document.getElementById('mp-label-input');
+      if (labelInput) labelInput.value = '';
+      const startInput = document.getElementById('mp-start-input');
+      if (startInput) startInput.value = TODAY || getLocalTodayISO();
+      const daysInput = document.getElementById('mp-days-input');
+      if (daysInput) daysInput.value = '30';
+
+      const formTitle = document.getElementById('mp-form-title');
+      if (formTitle) formTitle.textContent = '➕ 添加月卡周期';
+      const submitBtn = document.getElementById('btn-mp-submit');
+      if (submitBtn) submitBtn.textContent = '➕ 保存月卡周期';
+      const cancelBtn = document.getElementById('btn-mp-cancel-edit');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      updateMonthlyPassPreview();
+    }
+
+    function submitMonthlyPassForm() {
+      const editId = document.getElementById('mp-edit-id')?.value.trim();
+      const game = document.getElementById('mp-game-select')?.value;
+      const label = document.getElementById('mp-label-input')?.value.trim() || '月卡';
+      const start = document.getElementById('mp-start-input')?.value;
+      const days = parseInt(document.getElementById('mp-days-input')?.value, 10);
+
+      if (!game || !GAME_MAP[game]) {
+        showToast('请选择有效游戏');
+        return;
+      }
+      if (!start || !/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+        showToast('请选择有效的起始日期');
+        return;
+      }
+      if (isNaN(days) || days < 1 || days > 365) {
+        showToast('月卡天数需在 1 到 365 天之间');
+        return;
+      }
+
+      if (!Array.isArray(state.monthlyPasses)) state.monthlyPasses = [];
+
+      if (editId) {
+        const target = state.monthlyPasses.find(x => x.id === editId);
+        if (target) {
+          target.game = game;
+          target.label = label;
+          target.start = start;
+          target.days = days;
+          if (!target.unitDays) target.unitDays = days <= 31 ? days : 30;
+        }
+        showToast(`✅ 已更新 ${GAME_MAP[game].short}「${label}」`);
+      } else {
+        const newId = `${game}-${Date.now().toString(36)}`;
+        state.monthlyPasses.push({
+          id: newId,
+          game,
+          label,
+          start,
+          days,
+          unitDays: days <= 31 ? days : 30
+        });
+        showToast(`✅ 已添加 ${GAME_MAP[game].short}「${label}」（${days}天）`);
+      }
+
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      resetMonthlyPassForm();
+      renderMonthlyPassList();
+    }
+
+    function editMonthlyPass(mpId) {
+      const mp = (state.monthlyPasses || []).find(x => x.id === mpId);
+      if (!mp) return;
+      openMonthlyPassModal();
+      document.getElementById('mp-edit-id').value = mp.id;
+      document.getElementById('mp-game-select').value = mp.game;
+      document.getElementById('mp-label-input').value = mp.label || '月卡';
+      document.getElementById('mp-start-input').value = mp.start;
+      document.getElementById('mp-days-input').value = String(mp.days || 30);
+
+      document.getElementById('mp-form-title').textContent = `✏️ 编辑月卡：${GAME_MAP[mp.game]?.short || mp.game}`;
+      document.getElementById('btn-mp-submit').textContent = '💾 保存修改';
+      document.getElementById('btn-mp-cancel-edit').classList.remove('hidden');
+      updateMonthlyPassPreview();
+    }
+
+    function renewMonthlyPass(mpId, refreshDrawer = false) {
+      const mp = (state.monthlyPasses || []).find(x => x.id === mpId);
+      if (!mp) return;
+      const step = Math.max(1, Number(mp.unitDays) || (mp.days <= 31 ? mp.days : 30));
+      const oldEnd = addDaysISO(mp.start, Math.max(1, Number(mp.days) || 30) - 1);
+      const todayIso = TODAY || getLocalTodayISO();
+
+      if (oldEnd >= todayIso) {
+        mp.days = (Number(mp.days) || 30) + step;
+      } else {
+        mp.start = todayIso;
+        mp.days = step;
+      }
+
+      const newEnd = addDaysISO(mp.start, mp.days - 1);
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      renderMonthlyPassList();
+      if (refreshDrawer) {
+        openDrawer(`mp_${mp.id}`);
+      }
+      showToast(`🔄 ${GAME_MAP[mp.game]?.short || mp.game} 已续费 +${step} 天（新到期日 ${newEnd}）`);
+    }
+
+    function deleteMonthlyPass(mpId) {
+      const idx = (state.monthlyPasses || []).findIndex(x => x.id === mpId);
+      if (idx < 0) return;
+      const mp = state.monthlyPasses[idx];
+      if (!confirm(`确认删除 ${GAME_MAP[mp.game]?.short || mp.game} 的「${mp.label || '月卡'}」记录吗？`)) return;
+      state.monthlyPasses.splice(idx, 1);
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      renderMonthlyPassList();
+      showToast('已删除该月卡记录');
+    }
+
+    function renderMonthlyPassList() {
+      const wrap = document.getElementById('mp-list');
+      const countEl = document.getElementById('mp-count-label');
+      if (!wrap) return;
+
+      const list = (state.monthlyPasses || []).map(mp => {
+        const days = Math.max(1, Number(mp.days) || 30);
+        const endIso = addDaysISO(mp.start, days - 1);
+        const left = diffDays(TODAY || getLocalTodayISO(), endIso);
+        const step = Math.max(1, Number(mp.unitDays) || (days <= 31 ? days : 30));
+        return { ...mp, days, endIso, left, step };
+      }).sort((a, b) => a.left - b.left);
+
+      if (countEl) countEl.textContent = `共 ${list.length} 张`;
+
+      if (!list.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800">暂未添加月卡。在上方选择游戏与起始日期即可开始追踪续费周期。</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(mp => {
+        const g = GAME_MAP[mp.game];
+        const statusCls = mp.left <= 3
+          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40 font-bold'
+          : mp.left <= 7
+          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-semibold'
+          : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/35';
+        const statusText = mp.left < 0
+          ? `已过期 ${Math.abs(mp.left)} 天`
+          : mp.left === 0
+          ? '今天到期！'
+          : `还剩 ${mp.left} 天`;
+        const safeId = escapeHtml(mp.id);
+
+        return `
+          <div class="p-3 rounded-xl border ${mp.left <= 3 ? 'border-rose-500/40 bg-rose-500/[0.04]' : 'border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-800/40'} flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g?.color || '#F59E0B'}"></span>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHtml(g?.name || mp.game)}</span>
+                <span class="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">${escapeHtml(mp.label || '月卡')}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full border ${statusCls}">${statusText}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono pl-4">
+                ${mp.start} — ${mp.endIso}（共 ${mp.days} 天）
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="renewMonthlyPass('${safeId}')" title="${mp.left >= 0 ? `在原到期日基础上顺延 +${mp.step} 天` : `从今天起重新开始 ${mp.step} 天周期`}"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition">
+                🔄 续费 +${mp.step}天
+              </button>
+              <button onclick="editMonthlyPass('${safeId}')"
+                class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                编辑
+              </button>
+              <button onclick="deleteMonthlyPass('${safeId}')"
+                class="px-2 py-1 rounded-lg text-[11px] font-medium text-rose-500 hover:bg-rose-500/10 rounded-lg transition">
+                删除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 12. 初始化启动 ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      TODAY = getLocalTodayISO();
+      loadState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      setTimeout(() => scrollToDate(TODAY), 80);
+
+      // 每 60 秒校准「今日」并轮询检测 schedule-data.js 的 meta.updatedAt 变更
+      setInterval(() => {
+        syncTodayDate(true);
+        checkScheduleUpdate(false);
+      }, 60000);
+
+      // 切回标签页时立刻校准日期并检测更新
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          syncTodayDate(true);
+          checkScheduleUpdate(false);
+        }
+      });
+
+      // ESC 快捷键关闭弹窗/抽屉
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDrawer();
+          closePatchModal();
+          closeMonthlyPassModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Local secrets
+.env
+.claude/settings.local.json
+
+# Runtime data
+logs/
+backups/
+.last_sync_date
+
+# Python
+__pycache__/
+*.pyc
