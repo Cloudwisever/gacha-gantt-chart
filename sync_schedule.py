@@ -558,7 +558,7 @@ def main() -> int:
             "status": "failed",
             "written": False,
             "counts": None,
-            "new_events": [],
+            "new_events": None,
             "timeline_changed": False,
             "summary": "",
             "usage": usage,
