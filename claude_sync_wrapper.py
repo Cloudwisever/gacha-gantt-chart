@@ -13,12 +13,27 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-CLAUDE_CMD = Path(r"C:\Users\10438\AppData\Roaming\npm\claude.cmd")
 USER_SETTINGS = Path.home() / ".claude" / "settings.json"
+
+
+def resolve_claude_cmd() -> str:
+    override = os.environ.get("CLAUDE_CMD_BIN")
+    if override:
+        return override
+    found = shutil.which("claude.cmd") or shutil.which("claude")
+    if found:
+        return found
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        candidate = Path(appdata) / "npm" / "claude.cmd"
+        if candidate.exists():
+            return str(candidate)
+    return "claude"
 DEFAULT_MODEL = "deepseek-flash"
 AUTH_KEYS = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY")
 APPEND_SYSTEM_PROMPT = (
@@ -52,7 +67,7 @@ def main() -> int:
             os.environ[key] = str(value)
 
     cmd = [
-        str(CLAUDE_CMD),
+        resolve_claude_cmd(),
         "--model", pick_model(user_env),
         "--setting-sources", "local",
         "--tools", "WebSearch,WebFetch,Write,Bash",

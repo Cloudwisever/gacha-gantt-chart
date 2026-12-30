@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 本地静态预览与持久化保存服务（仅监听 127.0.0.1）。
-启动后在浏览器访问 http://127.0.0.1:8765/index-v6.html，
+启动后在浏览器访问 http://127.0.0.1:8765/index.html，
 点击页面「💾 保存数据」或勾选「保存月卡时同步写入 schedule-data.js」即可免弹窗直接备份并覆写 schedule-data.js。
 """
 
@@ -67,7 +67,7 @@ def main() -> None:
 
     ThreadingHTTPServer.allow_reuse_address = True
     server = ThreadingHTTPServer(("127.0.0.1", args.port), CalendarHandler)
-    print(f"Calendar local server running at: http://127.0.0.1:{args.port}/index-v6.html")
+    print(f"Calendar local server running at: http://127.0.0.1:{args.port}/index.html")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()

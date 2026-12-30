@@ -415,7 +415,7 @@ def render_schedule_js(state: dict) -> str:
         "// ============================================================================\n"
         "// 多游戏限时活动跨月甘特图 — 自动生成数据文件 (schedule-data.js)\n"
         f"// 最近同步时间 (UTC+8): {updated_at}\n"
-        "// 提示：此文件由 sync_schedule.py 自动维护，可直接由 index-v6.html 加载\n"
+        "// 提示：此文件由 sync_schedule.py 自动维护，可直接由 index.html 加载\n"
         "// ============================================================================\n\n"
     )
     return header + "window.GACHA_SCHEDULE_DATA = " + json.dumps(state, ensure_ascii=False, indent=2) + ";\n"
