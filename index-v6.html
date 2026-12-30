@@ -122,11 +122,29 @@
         <!-- 动态月份快速定位 + 今日 -->
         <div id="month-jump-buttons" class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200/80 dark:border-slate-700/70"></div>
 
+        <!-- 用户池 / 身份切换与管理 -->
+        <div class="inline-flex items-center rounded-lg border border-sky-500/40 bg-sky-500/10 overflow-hidden" title="切换或管理用户池（自选关注游戏、月卡池与专属日程）">
+          <span class="pl-2 pr-1 text-xs select-none">👤</span>
+          <select id="profile-select" onchange="switchProfile(this.value)"
+                  class="bg-transparent text-xs font-semibold text-sky-700 dark:text-sky-300 py-1.5 pr-1 focus:outline-none cursor-pointer max-w-[110px] truncate"></select>
+          <button onclick="openProfileModal()" title="管理用户池 / 自选游戏 / 添加自定义日程"
+                  class="px-2 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 border-l border-sky-500/30 transition">
+            ⚙️
+          </button>
+        </div>
+
         <!-- 月卡周期管理与续费提醒 -->
         <button id="btn-mp-modal" onclick="openMonthlyPassModal()" title="添加与管理各游戏月卡周期，到期前自动提醒续费"
                 class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition inline-flex items-center gap-1.5">
-          <span>💳 月卡周期</span>
+          <span>💳 月卡</span>
           <span id="mp-alert-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded-full font-bold"></span>
+        </button>
+
+        <!-- 总保存按钮：将当前页面变更持久化到 schedule-data.js -->
+        <button id="btn-save-schedule" onclick="saveToScheduleDataJs()" title="将当前页面的用户池、月卡、日程删除与补丁持久化保存到 schedule-data.js"
+                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition inline-flex items-center gap-1.5">
+          <span>💾 保存数据</span>
+          <span id="unsaved-dot" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-bold">未保存</span>
         </button>
 
         <!-- 数据增量导入/导出弹窗 -->
@@ -378,15 +396,20 @@
 
           <input type="hidden" id="mp-edit-id" value="" />
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label for="mp-game-select" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">选择游戏</label>
+              <label for="mp-profile-select" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">所属用户池（月卡池）</label>
+              <select id="mp-profile-select"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></select>
+            </div>
+            <div>
+              <label for="mp-game-select" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">选择游戏（支持同游多张）</label>
               <select id="mp-game-select"
                 class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40"></select>
             </div>
             <div>
               <label for="mp-label-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">名称备注（可选）</label>
-              <input id="mp-label-input" type="text" maxlength="24" placeholder="默认：月卡（可填大小月卡/高级账号）"
+              <input id="mp-label-input" type="text" maxlength="24" placeholder="如：小月卡 / 大月卡 / 高账"
                 class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
             </div>
           </div>
@@ -413,7 +436,14 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div id="mp-calc-preview" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+            <div class="space-y-1">
+              <div id="mp-calc-preview" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 cursor-pointer select-none font-medium">
+                <input id="chk-sync-mp-to-file" type="checkbox" onchange="toggleSyncOnMpSave(this.checked)"
+                       class="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500" />
+                <span>💾 保存/续约/删除月卡时同步写入 schedule-data.js</span>
+              </label>
+            </div>
             <button id="btn-mp-submit" onclick="submitMonthlyPassForm()"
               class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition">
               ➕ 保存月卡周期
@@ -423,8 +453,15 @@
 
         <!-- 已添加的月卡列表 -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">已追踪月卡列表（按到期紧迫度排序）</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200">已追踪月卡列表</span>
+              <select id="mp-list-scope" onchange="renderMonthlyPassList()"
+                      class="text-[11px] px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-700 dark:text-slate-300">
+                <option value="current">当前用户池</option>
+                <option value="all">全部用户池</option>
+              </select>
+            </div>
             <span id="mp-count-label" class="text-[11px] text-slate-400">共 0 张</span>
           </div>
           <div id="mp-list" class="space-y-2"></div>
@@ -432,6 +469,139 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== 用户池（身份）管理 & 自定义日程弹窗 ==================== -->
+  <div id="profile-modal-backdrop" onclick="closeProfileModal()" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-2xl max-h-[90vh] rounded-2xl bg-white dark:bg-[#131823] border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>👤 用户池（身份视角）与自定义日程</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            每个用户池拥有独立的关注游戏、月卡池、隐藏日程与专属事件；可选择仅存本地浏览器或同步写入 schedule-data.js
+          </p>
+        </div>
+        <button onclick="closeProfileModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition text-lg">
+          ×
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- 已有用户池列表 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">所有用户池</span>
+            <button onclick="resetProfileForm()" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+              ➕ 新建用户池
+            </button>
+          </div>
+          <div id="profile-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 新建 / 编辑用户池表单 -->
+        <div class="p-4 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/80 dark:bg-[#0E121B] space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="profile-form-title" class="text-xs font-bold text-slate-800 dark:text-slate-100">✏️ 编辑当前用户池</span>
+            <button id="btn-profile-cancel-edit" onclick="resetProfileForm()" class="hidden text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline">
+              取消编辑
+            </button>
+          </div>
+          <input type="hidden" id="profile-edit-id" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="profile-name-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">用户池名称</label>
+              <input id="profile-name-input" type="text" maxlength="24" placeholder="如：默认身份 / 我的小号 / 朋友A"
+                class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+            <div class="flex items-end pb-1.5">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                <input id="profile-persist-checkbox" type="checkbox" checked
+                       class="rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-sky-500" />
+                <span>随 <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">schedule-data.js</code> 持久化同步</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">关注的游戏（全不选表示展示全部 11 款）</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectAllProfileGames(false)" class="text-[10px] text-slate-500 hover:underline">全部展示</button>
+                <button type="button" onclick="selectAllProfileGames(true)" class="text-[10px] text-sky-600 dark:text-sky-400 hover:underline">勾选全部</button>
+              </div>
+            </div>
+            <div id="profile-games-grid" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div id="profile-hidden-info" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+            <button id="btn-profile-submit" onclick="submitProfileForm()"
+              class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition">
+              💾 保存用户池
+            </button>
+          </div>
+        </div>
+
+        <!-- 添加自定义日程到指定用户池 -->
+        <div class="p-4 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/80 dark:bg-[#0E121B] space-y-3">
+          <div class="text-xs font-bold text-slate-800 dark:text-slate-100">📅 添加自定义日程（可归属到指定用户池或全局）</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="cev-profile" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">可见范围（用户池）</label>
+              <select id="cev-profile" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100"></select>
+            </div>
+            <div>
+              <label for="cev-game" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">游戏</label>
+              <select id="cev-game" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100"></select>
+            </div>
+            <div>
+              <label for="cev-tag" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">分类</label>
+              <select id="cev-tag" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100">
+                <option value="活动">活动（条形）</option>
+                <option value="主活动">主活动（条形）</option>
+                <option value="卡池">卡池（条形）</option>
+                <option value="高难">高难（条形）</option>
+                <option value="福利">福利（条形）</option>
+                <option value="签到">签到（条形）</option>
+                <option value="版本">版本（条形）</option>
+                <option value="__stream__">📺 前瞻直播（单日节点）</option>
+                <option value="__update__">🚀 版本更新（单日节点）</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="sm:col-span-1">
+              <label for="cev-title" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">标题</label>
+              <input id="cev-title" type="text" placeholder="输入活动/提醒标题"
+                class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100" />
+            </div>
+            <div>
+              <label for="cev-start" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">开始日期</label>
+              <input id="cev-start" type="date"
+                class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100" />
+            </div>
+            <div>
+              <label for="cev-end" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">结束日期</label>
+              <input id="cev-end" type="date"
+                class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="cev-desc" type="text" placeholder="备注说明（可选）"
+              class="flex-1 min-w-[200px] text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-800 dark:text-slate-100" />
+            <button onclick="submitCustomEventForm()"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition shrink-0">
+              ➕ 添加日程
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 自定义右键菜单 ==================== -->
+  <div id="context-menu" class="fixed z-[70] hidden min-w-[196px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white/98 dark:bg-[#161B26]/98 backdrop-blur-md shadow-2xl py-1.5 text-xs select-none"></div>
 
   <!-- 轻量 Toast 提示 -->
   <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-xl"></div>
@@ -493,6 +663,8 @@
     let pendingIncomingData = null;
     let isCheckingUpdate = false;
     let viewMonthOffset = 0; // 0 表示默认时间窗；-1 表示向前翻 1 个月，+1 表示向后翻 1 个月
+    let RESOLVED_BASE_EVENTS = []; // 合并补丁与删除后的全量基础事件（含各用户池专属事件，不含月卡）
+    let scheduleFileHandle = null; // File System Access API 会话级句柄复用
 
     // ==================== 3. 日期与工具函数 ====================
     function parseISO(iso) {
@@ -609,21 +781,121 @@
       document.title = `${formatYearMonthBadge(TIMELINE_START, TIMELINE_END)} 多游戏活动跨月甘特图`;
     }
 
-    // ==================== 4. 本地状态与旧版打卡记录无损迁移 ====================
+    // ==================== 4. 本地状态、用户池（Profiles）与无损迁移 ====================
     const state = {
       dark: true,
       compact: false,
       selectedGames: [],
       collapsed: {},
-      completed: {},
+      completed: {},          // 兼容旧版字段（已迁移至各用户池 profile.completed）
       quickFilter: null,      // 'endgame' | 'nodes' | 'urgent' | null
       excludedFilters: [],    // Shift+点击排除项数组
       hideDone: false,
       ddlDate: '',
       localPatches: [],       // 通过网页弹窗导入的补丁列表
-      monthlyPasses: [],      // 自定义月卡续费追踪列表
+      monthlyPasses: [],      // 兼容旧版字段（镜像当前默认用户池）
       autoReload: false,      // 检测到 meta.updatedAt 变化时是否自动无感热重载
+      profiles: [],           // 用户池（身份视角）列表
+      activeProfileId: 'default',
+      deletedEventIds: [],    // 待持久化到 schedule-data.js 的全局删除事件 ID
+      customEvents: [],       // 本地新增或修改归属的事件
+      syncOnMpSave: false,    // 保存/续约/删除月卡时是否同步写入 schedule-data.js
+      hasUnsavedChanges: false,
+      lastExportedAt: '',     // 上次通过下载导出时的 updatedAt，用于覆盖后自动清理暂存
     };
+
+    function nowISOLocal() {
+      return new Date().toISOString();
+    }
+
+    function normalizeProfile(raw, fallbackId = 'default') {
+      const id = String(raw?.id || fallbackId).trim() || fallbackId;
+      return {
+        id,
+        name: String(raw?.name || (id === 'default' ? '默认身份' : '未命名身份')).trim() || '默认身份',
+        persistInFile: raw?.persistInFile !== false,
+        games: Array.isArray(raw?.games) ? raw.games.filter(gid => !!GAME_MAP[gid]) : [],
+        monthlyPasses: Array.isArray(raw?.monthlyPasses) ? raw.monthlyPasses.map(mp => ({ ...mp })) : [],
+        hiddenEvents: Array.isArray(raw?.hiddenEvents) ? [...new Set(raw.hiddenEvents.map(String))] : [],
+        completed: (raw?.completed && typeof raw.completed === 'object') ? { ...raw.completed } : {},
+        updatedAt: raw?.updatedAt || '',
+      };
+    }
+
+    function ensureProfilesValid() {
+      if (!Array.isArray(state.profiles) || state.profiles.length === 0) {
+        const legacyPasses = Array.isArray(state.monthlyPasses) && state.monthlyPasses.length
+          ? state.monthlyPasses
+          : (Array.isArray(BASE_DATA.monthlyPasses) ? BASE_DATA.monthlyPasses : []);
+        state.profiles = [normalizeProfile({
+          id: BASE_DATA.defaultProfileId || 'default',
+          name: '默认身份',
+          persistInFile: true,
+          games: [],
+          monthlyPasses: legacyPasses,
+          hiddenEvents: [],
+          completed: state.completed || {},
+          updatedAt: BASE_DATA.meta?.updatedAt || nowISOLocal(),
+        }, 'default')];
+      }
+      if (!state.profiles.some(p => p.id === state.activeProfileId)) {
+        state.activeProfileId = state.profiles[0].id;
+      }
+    }
+
+    function getActiveProfile() {
+      ensureProfilesValid();
+      return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+    }
+
+    function getProfileById(profileId) {
+      ensureProfilesValid();
+      return state.profiles.find(p => p.id === profileId) || getActiveProfile();
+    }
+
+    function getProfileGames(profile = null) {
+      const p = profile || getActiveProfile();
+      if (!p.games || p.games.length === 0) return GAMES;
+      return GAMES.filter(g => p.games.includes(g.id));
+    }
+
+    function getCompletedMap() {
+      const p = getActiveProfile();
+      if (!p.completed || typeof p.completed !== 'object') p.completed = {};
+      return p.completed;
+    }
+
+    function mergeProfilesFromBase() {
+      const baseProfiles = Array.isArray(BASE_DATA.profiles) ? BASE_DATA.profiles : [];
+      if (baseProfiles.length === 0) {
+        ensureProfilesValid();
+        return;
+      }
+      const localMap = new Map((state.profiles || []).map(p => [p.id, normalizeProfile(p, p.id)]));
+      baseProfiles.forEach(rawBp => {
+        const bp = normalizeProfile(rawBp, rawBp.id || 'default');
+        const lp = localMap.get(bp.id);
+        if (!lp) {
+          localMap.set(bp.id, bp);
+        } else {
+          const baseTs = bp.updatedAt || BASE_DATA.meta?.updatedAt || '';
+          const localTs = lp.updatedAt || '';
+          // 当文件中的该用户池版本更新时（例如另一设备推上了新月卡），拉取其配置与月卡，同时保留本机打卡记录
+          if (baseTs && (!localTs || baseTs > localTs)) {
+            localMap.set(bp.id, {
+              ...bp,
+              completed: lp.completed || {},
+            });
+          }
+        }
+      });
+      state.profiles = [...localMap.values()];
+      ensureProfilesValid();
+    }
+
+    function markUnsaved() {
+      state.hasUnsavedChanges = true;
+    }
 
     function loadState() {
       try {
@@ -652,25 +924,60 @@
           if (typeof parsed.ddlDate === 'string') state.ddlDate = parsed.ddlDate;
           if (Array.isArray(parsed.localPatches)) state.localPatches = parsed.localPatches;
           if (typeof parsed.autoReload === 'boolean') state.autoReload = parsed.autoReload;
-          if (Array.isArray(parsed.monthlyPasses)) {
-            state.monthlyPasses = parsed.monthlyPasses;
-          } else if (Array.isArray(BASE_DATA.monthlyPasses)) {
-            state.monthlyPasses = BASE_DATA.monthlyPasses.map(mp => ({ ...mp }));
+          if (typeof parsed.syncOnMpSave === 'boolean') state.syncOnMpSave = parsed.syncOnMpSave;
+          if (typeof parsed.hasUnsavedChanges === 'boolean') state.hasUnsavedChanges = parsed.hasUnsavedChanges;
+          if (typeof parsed.lastExportedAt === 'string') state.lastExportedAt = parsed.lastExportedAt;
+          if (Array.isArray(parsed.deletedEventIds)) state.deletedEventIds = parsed.deletedEventIds;
+          if (Array.isArray(parsed.customEvents)) state.customEvents = parsed.customEvents;
+          if (typeof parsed.activeProfileId === 'string') state.activeProfileId = parsed.activeProfileId;
+
+          if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            state.profiles = parsed.profiles.map(p => normalizeProfile(p, p.id));
+          } else {
+            // 从旧版 localStorage 平滑迁移到「默认身份」用户池
+            const legacyMps = Array.isArray(parsed.monthlyPasses)
+              ? parsed.monthlyPasses
+              : (Array.isArray(BASE_DATA.monthlyPasses) ? BASE_DATA.monthlyPasses : []);
+            state.profiles = [normalizeProfile({
+              id: BASE_DATA.defaultProfileId || 'default',
+              name: '默认身份',
+              persistInFile: true,
+              games: [],
+              monthlyPasses: legacyMps,
+              hiddenEvents: [],
+              completed: parsed.completed || {},
+              updatedAt: legacyMps.length ? nowISOLocal() : (BASE_DATA.meta?.updatedAt || ''),
+            }, 'default')];
           }
-        } else if (Array.isArray(BASE_DATA.monthlyPasses)) {
-          state.monthlyPasses = BASE_DATA.monthlyPasses.map(mp => ({ ...mp }));
         }
+
+        // 若用户刚用下载的 schedule-data.js 覆盖了本地文件（文件更新时间 >= 上次导出时间），自动清理已归档暂存
+        const baseUpdatedAt = BASE_DATA.meta?.updatedAt || '';
+        if (state.lastExportedAt && baseUpdatedAt && baseUpdatedAt >= state.lastExportedAt) {
+          state.deletedEventIds = [];
+          state.customEvents = [];
+          state.localPatches = [];
+          state.hasUnsavedChanges = false;
+          state.lastExportedAt = '';
+        }
+
+        mergeProfilesFromBase();
         if (migratedFrom) {
           saveState();
         }
       } catch (e) {
         console.warn('读取本地状态失败:', e);
+        mergeProfilesFromBase();
       }
       applyThemeAndDensity();
     }
 
     function saveState() {
       try {
+        ensureProfilesValid();
+        const defProf = state.profiles.find(p => p.id === 'default') || state.profiles[0];
+        state.monthlyPasses = defProf ? defProf.monthlyPasses : [];
+        state.completed = getCompletedMap();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('保存本地状态失败:', e);
@@ -794,6 +1101,34 @@
         }
       });
 
+      // 合并本地自定义日程 / 归属变更
+      (state.customEvents || []).forEach(cev => {
+        if (!cev || !cev.id) return;
+        const existing = eventMap.get(cev.id);
+        if (existing) {
+          const mergedEv = { ...existing, ...cev };
+          if (!mergedEv.profileId) delete mergedEv.profileId;
+          eventMap.set(cev.id, mergedEv);
+        } else if (cev.game && cev.title && cev.start) {
+          const type = cev.type || 'bar';
+          const newEv = {
+            ...cev,
+            type,
+            tag: type === 'bar' ? (cev.tag || '活动') : '',
+            end: cev.end || cev.start,
+          };
+          if (!newEv.profileId) delete newEv.profileId;
+          eventMap.set(cev.id, newEv);
+        }
+      });
+
+      // 应用全局删除列表（右键删除的错误日程）
+      (state.deletedEventIds || []).forEach(id => {
+        eventMap.delete(id);
+      });
+
+      RESOLVED_BASE_EVENTS = [...eventMap.values()];
+
       // 默认视窗严格遵循「25日只扩右边界、1日再切左边界」；手动翻月时按 viewMonthOffset 平移
       if (viewMonthOffset !== 0) {
         const shifted = computeSmartWindow(todayIso, viewMonthOffset);
@@ -806,8 +1141,16 @@
         if (tlEnd < smartWin.end) tlEnd = smartWin.end;
       }
 
-      // 将月卡周期转为虚拟甘特条注入 EVENTS
-      const mpEvents = (state.monthlyPasses || []).map(mp => {
+      const activeProfile = getActiveProfile();
+      const hiddenSet = new Set(activeProfile.hiddenEvents || []);
+      const visibleBaseEvents = RESOLVED_BASE_EVENTS.filter(ev => {
+        if (hiddenSet.has(ev.id)) return false;
+        if (ev.profileId && ev.profileId !== '*' && ev.profileId !== activeProfile.id) return false;
+        return true;
+      });
+
+      // 将当前用户池的月卡周期转为虚拟甘特条注入 EVENTS
+      const mpEvents = (activeProfile.monthlyPasses || []).map(mp => {
         const days = Math.max(1, Number(mp.days) || 30);
         const endIso = addDaysISO(mp.start, days - 1);
         const left = diffDays(todayIso, endIso);
@@ -819,6 +1162,7 @@
         return {
           id: `mp_${mp.id}`,
           monthlyPassId: mp.id,
+          profileId: activeProfile.id,
           isMonthlyPass: true,
           game: mp.game,
           type: 'bar',
@@ -828,13 +1172,13 @@
           start: mp.start,
           end: endIso,
           confidence: 'confirmed',
-          desc: `月卡周期：${mp.start} 至 ${endIso}（共 ${days} 天）。到期前 3 天将自动触发醒目续费提醒；点击下方按钮可一键续费或修改日期。`
+          desc: `所属用户池：${activeProfile.name}。月卡周期：${mp.start} 至 ${endIso}（共 ${days} 天）。到期前 3 天将自动触发醒目续费提醒；右键或点击下方按钮可一键续约 +30 天或删除。`
         };
       });
 
       TIMELINE_START = tlStart;
       TIMELINE_END = tlEnd;
-      EVENTS = [...eventMap.values(), ...mpEvents];
+      EVENTS = [...visibleBaseEvents, ...mpEvents];
       HIGHLIGHTS = hlList;
 
       rebuildTimelineDays();
@@ -919,6 +1263,8 @@
       pendingIncomingData = null;
 
       dismissUpdateBanner();
+      mergeProfilesFromBase();
+      saveState();
       resolveScheduleData();
       syncTodayDate(false);
       renderAll();
@@ -1125,8 +1471,11 @@
     // ==================== 7. 筛选逻辑 ====================
     function eventMatchesFilters(ev) {
       if (!isEventInWindow(ev)) return false;
+      const profileGames = getProfileGames();
+      if (!profileGames.some(g => g.id === ev.game)) return false;
       if (state.selectedGames.length > 0 && !state.selectedGames.includes(ev.game)) return false;
-      if (state.hideDone && state.completed[ev.id]) return false;
+      const completedMap = getCompletedMap();
+      if (state.hideDone && completedMap[ev.id]) return false;
 
       if (state.excludedFilters.includes('endgame') && ev.tag === '高难') return false;
       if (state.excludedFilters.includes('nodes') && ev.type !== 'bar') return false;
@@ -1229,10 +1578,35 @@
         }
       }
 
-      // 月卡续费提醒角标
+      // 用户池下拉框渲染
+      const activeProfile = getActiveProfile();
+      const profileGames = getProfileGames(activeProfile);
+      const completedMap = getCompletedMap();
+      const profSel = document.getElementById('profile-select');
+      if (profSel) {
+        profSel.innerHTML = state.profiles.map(p => {
+          const scopeMark = p.persistInFile === false ? ' [本地]' : '';
+          return `<option value="${escapeHtml(p.id)}" ${p.id === activeProfile.id ? 'selected' : ''}>${escapeHtml(p.name)}${scopeMark}</option>`;
+        }).join('');
+      }
+
+      // 总保存按钮未保存状态提示
+      const saveBtn = document.getElementById('btn-save-schedule');
+      const unsavedDot = document.getElementById('unsaved-dot');
+      if (unsavedDot && saveBtn) {
+        if (state.hasUnsavedChanges) {
+          unsavedDot.classList.remove('hidden');
+          saveBtn.className = 'px-2.5 py-1.5 text-xs font-semibold rounded-lg border-2 border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-500/30 shadow-sm transition inline-flex items-center gap-1.5';
+        } else {
+          unsavedDot.classList.add('hidden');
+          saveBtn.className = 'px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition inline-flex items-center gap-1.5';
+        }
+      }
+
+      // 月卡续费提醒角标（按当前用户池）
       const mpBadge = document.getElementById('mp-alert-badge');
       if (mpBadge) {
-        const passes = state.monthlyPasses || [];
+        const passes = activeProfile.monthlyPasses || [];
         const urgentCount = passes.filter(mp => {
           const endIso = addDaysISO(mp.start, Math.max(1, Number(mp.days) || 30) - 1);
           const left = diffDays(TODAY, endIso);
@@ -1261,10 +1635,11 @@
         }
       }
 
-      // 整体完成进度
-      const trackableEvents = windowEvents.filter(e => !e.isMonthlyPass);
+      // 整体完成进度（按当前用户池关注的游戏）
+      const profileGameIds = new Set(profileGames.map(g => g.id));
+      const trackableEvents = windowEvents.filter(e => !e.isMonthlyPass && profileGameIds.has(e.game));
       const total = trackableEvents.length;
-      const done = trackableEvents.filter(e => state.completed[e.id]).length;
+      const done = trackableEvents.filter(e => completedMap[e.id]).length;
       const progressBadge = document.getElementById('overall-progress-badge');
       if (progressBadge) {
         progressBadge.textContent = `已完成 ${done}/${total}`;
@@ -1274,17 +1649,18 @@
       const allBtn = document.getElementById('btn-game-all');
       if (allBtn) {
         const isAll = state.selectedGames.length === 0;
+        allBtn.textContent = profileGames.length === GAMES.length ? '全部游戏' : `本池全部 (${profileGames.length})`;
         allBtn.className = isAll
           ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition border bg-indigo-600 text-white border-indigo-600 shadow-sm'
           : 'px-2.5 py-1 rounded-full text-xs font-semibold transition border bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
       }
 
-      // 11 款游戏胶囊
+      // 当前用户池的游戏胶囊
       const pillsWrap = document.getElementById('game-filter-pills');
       if (pillsWrap) {
-        pillsWrap.innerHTML = GAMES.map(g => {
+        pillsWrap.innerHTML = profileGames.map(g => {
           const active = state.selectedGames.includes(g.id);
-          const remain = trackableEvents.filter(e => e.game === g.id && !state.completed[e.id]).length;
+          const remain = trackableEvents.filter(e => e.game === g.id && !completedMap[e.id]).length;
           return `
             <button onclick="toggleGameFilter('${g.id}')"
               style="${active ? `background:${g.bg}; border-color:${g.color}; color:${g.color};` : ''}"
@@ -1349,7 +1725,7 @@
       const ddlClear = document.getElementById('btn-clear-ddl');
       if (ddlBadge && ddlClear) {
         if (state.ddlDate) {
-          const pendingBeforeDdl = EVENTS.filter(ev => eventMatchesFilters(ev) && !state.completed[ev.id]).length;
+          const pendingBeforeDdl = EVENTS.filter(ev => eventMatchesFilters(ev) && !completedMap[ev.id]).length;
           ddlBadge.textContent = `待做 ${pendingBeforeDdl} 项`;
           ddlBadge.classList.remove('hidden');
           ddlClear.classList.remove('hidden');
@@ -1471,14 +1847,16 @@
       const todayIdx = DAY_INDEX_MAP[TODAY];
       const ddlIdx = state.ddlDate ? DAY_INDEX_MAP[state.ddlDate] : -1;
 
-      const visibleGames = GAMES.filter(g => state.selectedGames.length === 0 || state.selectedGames.includes(g.id));
+      const profileGames = getProfileGames();
+      const completedMap = getCompletedMap();
+      const visibleGames = profileGames.filter(g => state.selectedGames.length === 0 || state.selectedGames.includes(g.id));
 
       const lanesHtml = visibleGames.map(game => {
         const gameWindowEvents = EVENTS.filter(ev => ev.game === game.id && isEventInWindow(ev));
         const gameEvents = gameWindowEvents.filter(ev => eventMatchesFilters(ev));
         const trackableGameEvents = gameWindowEvents.filter(ev => !ev.isMonthlyPass);
         const totalGameEvents = trackableGameEvents.length;
-        const doneGameEvents = trackableGameEvents.filter(ev => state.completed[ev.id]).length;
+        const doneGameEvents = trackableGameEvents.filter(ev => completedMap[ev.id]).length;
         const isCollapsed = !!state.collapsed[game.id];
 
         const subRows = isCollapsed ? [] : packEventsIntoRows(gameEvents);
@@ -1504,7 +1882,7 @@
           subRows.forEach((row, rIdx) => {
             const topPx = 7 + rIdx * rowH;
             row.forEach(({ ev, sIdx, eIdx }) => {
-              const isDone = !!state.completed[ev.id];
+              const isDone = !!completedMap[ev.id];
               const isEstimated = ev.confidence === 'estimated';
               const leftPx = sIdx * colW;
               const spanDays = eIdx - sIdx + 1;
@@ -1528,6 +1906,7 @@
 
                 itemsHtml += `
                   <div onclick="openDrawer('${safeId}')"
+                    oncontextmenu="openContextMenu(event, '${safeId}')"
                     onmouseenter="showEventTooltip(event, '${safeId}')"
                     onmousemove="moveTooltip(event)"
                     onmouseleave="hideTooltip()"
@@ -1548,6 +1927,7 @@
 
                 itemsHtml += `
                   <div onclick="openDrawer('${safeId}')"
+                    oncontextmenu="openContextMenu(event, '${safeId}')"
                     onmouseenter="showEventTooltip(event, '${safeId}')"
                     onmousemove="moveTooltip(event)"
                     onmouseleave="hideTooltip()"
@@ -1709,7 +2089,8 @@
     }
 
     function toggleComplete(eventId) {
-      state.completed[eventId] = !state.completed[eventId];
+      const completedMap = getCompletedMap();
+      completedMap[eventId] = !completedMap[eventId];
       saveState();
       renderAll();
       const drawer = document.getElementById('detail-drawer');
@@ -1792,7 +2173,7 @@
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(ev.desc || '')}</p>
         <div class="mt-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[10px] text-slate-400">
-          点击查看详情或勾选打卡
+          左键查看详情 / 打卡 · 右键快捷续约、隐藏或删除
         </div>
       `;
       tip.classList.remove('hidden');
@@ -1835,7 +2216,8 @@
       if (!ev) return;
       const game = GAME_MAP[ev.game];
       if (!game) return;
-      const isDone = !!state.completed[ev.id];
+      const isDone = !!getCompletedMap()[ev.id];
+      const activeProfile = getActiveProfile();
       const left = diffDays(TODAY, ev.end);
       const duration = diffDays(ev.start, ev.end) + 1;
       const safeId = escapeHtml(ev.id);
@@ -1893,25 +2275,47 @@
           </div>
 
           ${ev.isMonthlyPass ? `
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="renewMonthlyPass('${escapeHtml(ev.monthlyPassId)}', true)"
-              class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center justify-center gap-1.5">
-              <span>🔄 一键续费</span>
-            </button>
-            <button onclick="closeDrawer(); editMonthlyPass('${escapeHtml(ev.monthlyPassId)}')"
-              class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center justify-center gap-1.5">
-              <span>✏️ 编辑 / 管理</span>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="renewMonthlyPass('${escapeHtml(ev.monthlyPassId)}', true, 30)"
+                class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center justify-center gap-1.5">
+                <span>🔄 一键续约 (+30天)</span>
+              </button>
+              <button onclick="closeDrawer(); editMonthlyPass('${escapeHtml(ev.monthlyPassId)}')"
+                class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center justify-center gap-1.5">
+                <span>✏️ 编辑 / 管理</span>
+              </button>
+            </div>
+            <button onclick="deleteMonthlyPass('${escapeHtml(ev.monthlyPassId)}', true)"
+              class="w-full py-2.5 px-3 rounded-xl font-semibold text-xs border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition">
+              🗑️ 删除此月卡
             </button>
           </div>
           ` : `
-          <button onclick="toggleComplete('${safeId}')"
-            class="w-full py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${
-              isDone
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
-            }">
-            <span>${isDone ? '✓ 已完成（点击取消打卡）' : '○ 标记为已完成'}</span>
-          </button>`}
+          <div class="space-y-2.5">
+            <button onclick="toggleComplete('${safeId}')"
+              class="w-full py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${
+                isDone
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+              }">
+              <span>${isDone ? '✓ 已完成（点击取消打卡）' : '○ 标记为已完成'}</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="assignEventProfile('${safeId}', '${ev.profileId === activeProfile.id ? '' : escapeHtml(activeProfile.id)}')"
+                class="py-2 px-2.5 rounded-xl font-medium text-xs border border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition">
+                ${ev.profileId === activeProfile.id ? '🌐 改为全局可见' : `👤 归属「${escapeHtml(activeProfile.name)}」`}
+              </button>
+              <button onclick="hideEventInCurrentProfile('${safeId}')"
+                class="py-2 px-2.5 rounded-xl font-medium text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                🙈 本身份隐藏
+              </button>
+            </div>
+            <button onclick="deleteEventPermanently('${safeId}')"
+              class="w-full py-2 px-3 rounded-xl font-semibold text-xs border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition">
+              🗑️ 删除此错误日程（保存后写入 schedule-data.js）
+            </button>
+          </div>`}
         </div>
       `;
 
@@ -2049,6 +2453,7 @@
         ...pendingParsedPatch,
         importedAt: new Date().toISOString()
       });
+      markUnsaved();
       saveState();
       resolveScheduleData();
       syncTodayDate(false);
@@ -2060,7 +2465,7 @@
       document.getElementById('patch-status-msg').textContent = '';
       document.getElementById('btn-apply-patch').disabled = true;
       pendingParsedPatch = null;
-      showToast('✅ 增量补丁已导入并生效');
+      showToast('✅ 增量补丁已导入并生效（点击顶部「保存数据」可持久化）');
     }
 
     function renderLocalPatchesList() {
@@ -2133,30 +2538,128 @@
       previewPatchInput();
     }
 
-    function exportMergedScheduleData() {
+    function buildMergedSchedulePayload() {
       const defaultWin = computeSmartWindow(TODAY || getLocalTodayISO(), 0);
+      const updatedAt = nowISOLocal();
+      const persistedProfiles = (state.profiles || [])
+        .filter(p => p.persistInFile !== false)
+        .map(p => ({
+          id: p.id,
+          name: p.name,
+          persistInFile: true,
+          games: Array.isArray(p.games) ? p.games : [],
+          monthlyPasses: Array.isArray(p.monthlyPasses) ? p.monthlyPasses : [],
+          hiddenEvents: Array.isArray(p.hiddenEvents) ? p.hiddenEvents : [],
+          updatedAt: p.updatedAt || updatedAt,
+        }));
+
+      const defaultProfile = persistedProfiles.find(p => p.id === (BASE_DATA.defaultProfileId || 'default'))
+        || persistedProfiles[0]
+        || null;
+
+      // 仅保留全局事件与属于持久化用户池的专属事件
+      const persistedProfileIds = new Set(persistedProfiles.map(p => p.id));
+      const cleanEvents = RESOLVED_BASE_EVENTS
+        .filter(ev => !ev.profileId || ev.profileId === '*' || persistedProfileIds.has(ev.profileId))
+        .map(ev => {
+          const copy = { ...ev };
+          delete copy.isMonthlyPass;
+          delete copy.monthlyPassId;
+          return copy;
+        });
+
       const merged = {
         meta: {
           ...(BASE_DATA.meta || {}),
-          updatedAt: new Date().toISOString()
+          updatedAt,
         },
         timeline: {
           start: defaultWin.start,
           end: defaultWin.end,
-          storageKey: STORAGE_KEY
+          storageKey: STORAGE_KEY,
         },
-        events: EVENTS.filter(e => !e.isMonthlyPass),
+        events: cleanEvents,
         highlights: HIGHLIGHTS,
-        monthlyPasses: state.monthlyPasses || [],
-        patches: []
+        defaultProfileId: defaultProfile ? defaultProfile.id : 'default',
+        profiles: persistedProfiles,
+        monthlyPasses: defaultProfile ? defaultProfile.monthlyPasses : [],
+        patches: [],
       };
 
       const fileContent = `// ============================================================================\n`
         + `// 多游戏限时活动跨月甘特图 — 独立数据文件 (schedule-data.js)\n`
-        + `// 导出归档时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n`
+        + `// 最近保存时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n`
         + `// ============================================================================\n\n`
         + `window.GACHA_SCHEDULE_DATA = ${JSON.stringify(merged, null, 2)};\n`;
 
+      return { merged, fileContent, updatedAt };
+    }
+
+    function commitDirectDiskSave(merged) {
+      BASE_DATA = merged;
+      window.GACHA_SCHEDULE_DATA = merged;
+      currentUpdatedAt = merged.meta?.updatedAt || '';
+      state.deletedEventIds = [];
+      state.customEvents = [];
+      state.localPatches = [];
+      state.hasUnsavedChanges = false;
+      state.lastExportedAt = '';
+      saveState();
+      resolveScheduleData();
+      renderAll();
+    }
+
+    async function saveToScheduleDataJs(options = {}) {
+      const { forceDownload = false, silentNoop = false } = options;
+      const { merged, fileContent, updatedAt } = buildMergedSchedulePayload();
+
+      // 1. 优先尝试本地持久化服务（http://localhost / 127.0.0.1），零弹窗直写磁盘并自动备份
+      if (!forceDownload && location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        try {
+          const resp = await fetch('/api/save-schedule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: fileContent }),
+          });
+          if (resp.ok) {
+            commitDirectDiskSave(merged);
+            showToast('✅ 已直接持久化保存到本地 schedule-data.js（已自动备份）');
+            return true;
+          }
+        } catch (_) {
+          // 未启动本地保存接口时静默回退到后续保存方式
+        }
+      }
+
+      // 2. 支持 File System Access API 时直接覆写文件（首次选择 schedule-data.js 后，本标签页内后续保存免弹窗）
+      if (!forceDownload && typeof window.showSaveFilePicker === 'function') {
+        try {
+          if (!scheduleFileHandle) {
+            scheduleFileHandle = await window.showSaveFilePicker({
+              suggestedName: 'schedule-data.js',
+              types: [{
+                description: 'JavaScript Data File',
+                accept: { 'application/javascript': ['.js'] },
+              }],
+            });
+          }
+          const writable = await scheduleFileHandle.createWritable();
+          await writable.write(fileContent);
+          await writable.close();
+          commitDirectDiskSave(merged);
+          showToast('✅ 已直接写入 schedule-data.js');
+          return true;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            if (!silentNoop) showToast('已取消保存');
+            return false;
+          }
+          // file:// 等场景下浏览器拒绝 FSA 时自动降级为下载
+          scheduleFileHandle = null;
+        }
+      }
+
+      // 3. 兜底：浏览器下载最新 schedule-data.js（覆盖本地文件后刷新即自动清理暂存）
       const blob = new Blob([fileContent], { type: 'application/javascript;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2166,18 +2669,46 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('💾 已导出合并版 schedule-data.js，覆盖本地文件即可归档');
+
+      state.hasUnsavedChanges = false;
+      state.lastExportedAt = updatedAt;
+      saveState();
+      renderTopControls();
+      showToast('💾 已下载最新 schedule-data.js，覆盖本地文件即可完成持久化');
+      return true;
     }
 
-    // ==================== 11.5 月卡周期管理与续费提醒 ====================
-    function populateMonthlyPassGames() {
-      const sel = document.getElementById('mp-game-select');
-      if (!sel || sel.options.length > 0) return;
-      sel.innerHTML = GAMES.map(g => `<option value="${g.id}">${g.name}（${g.server}）</option>`).join('');
+    function exportMergedScheduleData() {
+      saveToScheduleDataJs({ forceDownload: false });
+    }
+
+    // ==================== 11.5 月卡周期管理与续费提醒（支持多用户池 + 自动同步 + 一键续约30天） ====================
+    function populateMonthlyPassSelects(selectedProfileId = null) {
+      const gameSel = document.getElementById('mp-game-select');
+      if (gameSel && gameSel.options.length === 0) {
+        gameSel.innerHTML = GAMES.map(g => `<option value="${g.id}">${g.name}（${g.server}）</option>`).join('');
+      }
+      const profSel = document.getElementById('mp-profile-select');
+      if (profSel) {
+        const targetId = selectedProfileId || getActiveProfile().id;
+        profSel.innerHTML = state.profiles.map(p =>
+          `<option value="${escapeHtml(p.id)}" ${p.id === targetId ? 'selected' : ''}>${escapeHtml(p.name)}${p.persistInFile === false ? ' [本地]' : ''}</option>`
+        ).join('');
+      }
+      const chk = document.getElementById('chk-sync-mp-to-file');
+      if (chk) chk.checked = !!state.syncOnMpSave;
+    }
+
+    function toggleSyncOnMpSave(enabled) {
+      state.syncOnMpSave = !!enabled;
+      saveState();
+      showToast(state.syncOnMpSave
+        ? '已开启：保存/续约/删除月卡时自动同步写入 schedule-data.js'
+        : '已关闭：月卡变更先存本地，可随时点击顶部「💾 保存数据」统一写入');
     }
 
     function openMonthlyPassModal() {
-      populateMonthlyPassGames();
+      populateMonthlyPassSelects();
       const backdrop = document.getElementById('mp-modal-backdrop');
       if (!backdrop) return;
       const startInput = document.getElementById('mp-start-input');
@@ -2227,6 +2758,7 @@
     function resetMonthlyPassForm() {
       const editId = document.getElementById('mp-edit-id');
       if (editId) editId.value = '';
+      populateMonthlyPassSelects(getActiveProfile().id);
       const labelInput = document.getElementById('mp-label-input');
       if (labelInput) labelInput.value = '';
       const startInput = document.getElementById('mp-start-input');
@@ -2243,8 +2775,17 @@
       updateMonthlyPassPreview();
     }
 
+    function findMonthlyPassOwner(mpId) {
+      for (const p of state.profiles || []) {
+        const idx = (p.monthlyPasses || []).findIndex(x => x.id === mpId);
+        if (idx >= 0) return { profile: p, index: idx, mp: p.monthlyPasses[idx] };
+      }
+      return null;
+    }
+
     function submitMonthlyPassForm() {
       const editId = document.getElementById('mp-edit-id')?.value.trim();
+      const targetProfileId = document.getElementById('mp-profile-select')?.value || getActiveProfile().id;
       const game = document.getElementById('mp-game-select')?.value;
       const label = document.getElementById('mp-label-input')?.value.trim() || '月卡';
       const start = document.getElementById('mp-start-input')?.value;
@@ -2263,43 +2804,63 @@
         return;
       }
 
-      if (!Array.isArray(state.monthlyPasses)) state.monthlyPasses = [];
+      const targetProfile = getProfileById(targetProfileId);
+      if (!Array.isArray(targetProfile.monthlyPasses)) targetProfile.monthlyPasses = [];
 
       if (editId) {
-        const target = state.monthlyPasses.find(x => x.id === editId);
-        if (target) {
-          target.game = game;
-          target.label = label;
-          target.start = start;
-          target.days = days;
-          if (!target.unitDays) target.unitDays = days <= 31 ? days : 30;
+        const found = findMonthlyPassOwner(editId);
+        if (found) {
+          const updatedMp = {
+            ...found.mp,
+            game,
+            label,
+            start,
+            days,
+            unitDays: 30,
+          };
+          if (found.profile.id !== targetProfile.id) {
+            found.profile.monthlyPasses.splice(found.index, 1);
+            found.profile.updatedAt = nowISOLocal();
+            targetProfile.monthlyPasses.push(updatedMp);
+          } else {
+            found.profile.monthlyPasses[found.index] = updatedMp;
+          }
+          targetProfile.updatedAt = nowISOLocal();
         }
-        showToast(`✅ 已更新 ${GAME_MAP[game].short}「${label}」`);
+        showToast(`✅ 已更新 ${GAME_MAP[game].short}「${label}」（${targetProfile.name}）`);
       } else {
         const newId = `${game}-${Date.now().toString(36)}`;
-        state.monthlyPasses.push({
+        targetProfile.monthlyPasses.push({
           id: newId,
           game,
           label,
           start,
           days,
-          unitDays: days <= 31 ? days : 30
+          unitDays: 30,
         });
-        showToast(`✅ 已添加 ${GAME_MAP[game].short}「${label}」（${days}天）`);
+        targetProfile.updatedAt = nowISOLocal();
+        showToast(`✅ 已添加 ${GAME_MAP[game].short}「${label}」至「${targetProfile.name}」`);
       }
 
+      markUnsaved();
       saveState();
       resolveScheduleData();
       syncTodayDate(false);
       renderAll();
       resetMonthlyPassForm();
       renderMonthlyPassList();
+
+      if (state.syncOnMpSave) {
+        saveToScheduleDataJs({ silentNoop: true });
+      }
     }
 
     function editMonthlyPass(mpId) {
-      const mp = (state.monthlyPasses || []).find(x => x.id === mpId);
-      if (!mp) return;
+      const found = findMonthlyPassOwner(mpId);
+      if (!found) return;
+      const { profile, mp } = found;
       openMonthlyPassModal();
+      populateMonthlyPassSelects(profile.id);
       document.getElementById('mp-edit-id').value = mp.id;
       document.getElementById('mp-game-select').value = mp.game;
       document.getElementById('mp-label-input').value = mp.label || '月卡';
@@ -2312,10 +2873,29 @@
       updateMonthlyPassPreview();
     }
 
-    function renewMonthlyPass(mpId, refreshDrawer = false) {
-      const mp = (state.monthlyPasses || []).find(x => x.id === mpId);
-      if (!mp) return;
-      const step = Math.max(1, Number(mp.unitDays) || (mp.days <= 31 ? mp.days : 30));
+    function moveMonthlyPassToProfile(mpId, targetProfileId) {
+      const found = findMonthlyPassOwner(mpId);
+      if (!found) return;
+      const targetProfile = getProfileById(targetProfileId);
+      if (!targetProfile || found.profile.id === targetProfile.id) return;
+      found.profile.monthlyPasses.splice(found.index, 1);
+      found.profile.updatedAt = nowISOLocal();
+      targetProfile.monthlyPasses.push(found.mp);
+      targetProfile.updatedAt = nowISOLocal();
+      markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      renderMonthlyPassList();
+      showToast(`👤 已将月卡移至「${targetProfile.name}」`);
+      if (state.syncOnMpSave) saveToScheduleDataJs({ silentNoop: true });
+    }
+
+    function renewMonthlyPass(mpId, refreshDrawer = false, extendDays = 30) {
+      const found = findMonthlyPassOwner(mpId);
+      if (!found) return;
+      const { profile, mp } = found;
+      const step = Math.max(1, Number(extendDays) || 30);
       const oldEnd = addDaysISO(mp.start, Math.max(1, Number(mp.days) || 30) - 1);
       const todayIso = TODAY || getLocalTodayISO();
 
@@ -2325,8 +2905,10 @@
         mp.start = todayIso;
         mp.days = step;
       }
+      profile.updatedAt = nowISOLocal();
 
       const newEnd = addDaysISO(mp.start, mp.days - 1);
+      markUnsaved();
       saveState();
       resolveScheduleData();
       syncTodayDate(false);
@@ -2335,21 +2917,30 @@
       if (refreshDrawer) {
         openDrawer(`mp_${mp.id}`);
       }
-      showToast(`🔄 ${GAME_MAP[mp.game]?.short || mp.game} 已续费 +${step} 天（新到期日 ${newEnd}）`);
+      showToast(`🔄 ${GAME_MAP[mp.game]?.short || mp.game}「${mp.label || '月卡'}」已一键续约 +${step} 天（新到期日 ${newEnd}）`);
+      if (state.syncOnMpSave) {
+        saveToScheduleDataJs({ silentNoop: true });
+      }
     }
 
-    function deleteMonthlyPass(mpId) {
-      const idx = (state.monthlyPasses || []).findIndex(x => x.id === mpId);
-      if (idx < 0) return;
-      const mp = state.monthlyPasses[idx];
-      if (!confirm(`确认删除 ${GAME_MAP[mp.game]?.short || mp.game} 的「${mp.label || '月卡'}」记录吗？`)) return;
-      state.monthlyPasses.splice(idx, 1);
+    function deleteMonthlyPass(mpId, fromDrawer = false) {
+      const found = findMonthlyPassOwner(mpId);
+      if (!found) return;
+      const { profile, index, mp } = found;
+      if (!confirm(`确认从「${profile.name}」中删除 ${GAME_MAP[mp.game]?.short || mp.game} 的「${mp.label || '月卡'}」记录吗？`)) return;
+      profile.monthlyPasses.splice(index, 1);
+      profile.updatedAt = nowISOLocal();
+      markUnsaved();
       saveState();
       resolveScheduleData();
       syncTodayDate(false);
       renderAll();
       renderMonthlyPassList();
-      showToast('已删除该月卡记录');
+      if (fromDrawer) closeDrawer();
+      showToast('🗑️ 已删除该月卡记录');
+      if (state.syncOnMpSave) {
+        saveToScheduleDataJs({ silentNoop: true });
+      }
     }
 
     function renderMonthlyPassList() {
@@ -2357,18 +2948,24 @@
       const countEl = document.getElementById('mp-count-label');
       if (!wrap) return;
 
-      const list = (state.monthlyPasses || []).map(mp => {
-        const days = Math.max(1, Number(mp.days) || 30);
-        const endIso = addDaysISO(mp.start, days - 1);
-        const left = diffDays(TODAY || getLocalTodayISO(), endIso);
-        const step = Math.max(1, Number(mp.unitDays) || (days <= 31 ? days : 30));
-        return { ...mp, days, endIso, left, step };
-      }).sort((a, b) => a.left - b.left);
+      const scope = document.getElementById('mp-list-scope')?.value || 'current';
+      const targetProfiles = scope === 'all' ? state.profiles : [getActiveProfile()];
+
+      const list = [];
+      targetProfiles.forEach(p => {
+        (p.monthlyPasses || []).forEach(mp => {
+          const days = Math.max(1, Number(mp.days) || 30);
+          const endIso = addDaysISO(mp.start, days - 1);
+          const left = diffDays(TODAY || getLocalTodayISO(), endIso);
+          list.push({ ...mp, days, endIso, left, profileId: p.id, profileName: p.name });
+        });
+      });
+      list.sort((a, b) => a.left - b.left);
 
       if (countEl) countEl.textContent = `共 ${list.length} 张`;
 
       if (!list.length) {
-        wrap.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800">暂未添加月卡。在上方选择游戏与起始日期即可开始追踪续费周期。</div>`;
+        wrap.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800">当前范围内暂无月卡。在上方选择用户池、游戏与起始日期即可添加（同一游戏可添加多张）。</div>`;
         return;
       }
 
@@ -2393,6 +2990,7 @@
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g?.color || '#F59E0B'}"></span>
                 <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHtml(g?.name || mp.game)}</span>
                 <span class="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">${escapeHtml(mp.label || '月卡')}</span>
+                <span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/25">👤 ${escapeHtml(mp.profileName)}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded-full border ${statusCls}">${statusText}</span>
               </div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono pl-4">
@@ -2401,9 +2999,9 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="renewMonthlyPass('${safeId}')" title="${mp.left >= 0 ? `在原到期日基础上顺延 +${mp.step} 天` : `从今天起重新开始 ${mp.step} 天周期`}"
+              <button onclick="renewMonthlyPass('${safeId}', false, 30)" title="${mp.left >= 0 ? '在原到期日基础上自动顺延 +30 天' : '从今天起重新开始 30 天周期'}"
                 class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition">
-                🔄 续费 +${mp.step}天
+                🔄 续约 +30天
               </button>
               <button onclick="editMonthlyPass('${safeId}')"
                 class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
@@ -2417,6 +3015,411 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== 11.6 用户池（身份视角）、自定义日程与右键菜单 ====================
+    function switchProfile(profileId) {
+      if (!state.profiles.some(p => p.id === profileId)) return;
+      state.activeProfileId = profileId;
+      state.selectedGames = []; // 切换身份时重置临时游戏筛选
+      saveState();
+      resolveScheduleData();
+      syncTodayDate(false);
+      renderAll();
+      const p = getActiveProfile();
+      showToast(`👤 已切换到用户池「${p.name}」`);
+    }
+
+    function openProfileModal() {
+      const backdrop = document.getElementById('profile-modal-backdrop');
+      if (!backdrop) return;
+      renderProfileList();
+      editProfileForm(getActiveProfile().id);
+      populateCustomEventSelects();
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      const backdrop = document.getElementById('profile-modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function renderProfileGamesGrid(selectedGameIds = []) {
+      const grid = document.getElementById('profile-games-grid');
+      if (!grid) return;
+      const selSet = new Set(selectedGameIds);
+      grid.innerHTML = GAMES.map(g => {
+        const checked = selSet.has(g.id);
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border cursor-pointer select-none transition ${
+            checked
+              ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-200 font-semibold'
+              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131823] text-slate-600 dark:text-slate-300 hover:border-slate-400'
+          }">
+            <input type="checkbox" name="profile-game" value="${g.id}" ${checked ? 'checked' : ''}
+                   onchange="renderProfileGamesGrid(getCheckedProfileGames())" class="hidden" />
+            <span class="w-2 h-2 rounded-full" style="background:${g.color}"></span>
+            <span>${g.short}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function getCheckedProfileGames() {
+      return [...document.querySelectorAll('input[name="profile-game"]:checked')].map(el => el.value);
+    }
+
+    function selectAllProfileGames(checkAll) {
+      renderProfileGamesGrid(checkAll ? GAMES.map(g => g.id) : []);
+    }
+
+    function renderProfileList() {
+      const wrap = document.getElementById('profile-list');
+      if (!wrap) return;
+      const activeId = getActiveProfile().id;
+      wrap.innerHTML = state.profiles.map(p => {
+        const isActive = p.id === activeId;
+        const gameText = (!p.games || p.games.length === 0)
+          ? '全部 11 款游戏'
+          : p.games.map(gid => GAME_MAP[gid]?.short || gid).join('、');
+        const mpCount = (p.monthlyPasses || []).length;
+        const safeId = escapeHtml(p.id);
+        return `
+          <div class="p-3 rounded-xl border ${isActive ? 'border-sky-500/60 bg-sky-500/[0.06]' : 'border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-800/40'} flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100">👤 ${escapeHtml(p.name)}</span>
+                ${isActive ? '<span class="text-[10px] px-1.5 py-0.2 rounded-full bg-sky-500 text-white font-bold">当前使用</span>' : ''}
+                <span class="text-[10px] px-1.5 py-0.2 rounded border ${p.persistInFile !== false ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-slate-400/35 bg-slate-500/10 text-slate-600 dark:text-slate-300'}">
+                  ${p.persistInFile !== false ? '同步至数据文件' : '仅存本地浏览器'}
+                </span>
+                <span class="text-[10px] text-amber-600 dark:text-amber-300 font-medium">💳 ${mpCount} 张月卡</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-md">${escapeHtml(gameText)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isActive ? `<button onclick="switchProfile('${safeId}'); renderProfileList();" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/40 hover:bg-sky-500/25 transition">切换</button>` : ''}
+              <button onclick="editProfileForm('${safeId}')" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">编辑</button>
+              ${state.profiles.length > 1 ? `<button onclick="deleteProfile('${safeId}')" class="px-2 py-1 rounded-lg text-[11px] font-medium text-rose-500 hover:bg-rose-500/10 transition">删除</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetProfileForm() {
+      document.getElementById('profile-edit-id').value = '';
+      document.getElementById('profile-name-input').value = '';
+      document.getElementById('profile-persist-checkbox').checked = false; // 新建访客/分身默认仅存本地，可自选勾选持久化
+      document.getElementById('profile-form-title').textContent = '➕ 新建用户池';
+      document.getElementById('btn-profile-submit').textContent = '➕ 创建并切换';
+      document.getElementById('btn-profile-cancel-edit').classList.add('hidden');
+      document.getElementById('profile-hidden-info').innerHTML = '';
+      renderProfileGamesGrid([]);
+    }
+
+    function editProfileForm(profileId) {
+      const p = getProfileById(profileId);
+      if (!p) return;
+      document.getElementById('profile-edit-id').value = p.id;
+      document.getElementById('profile-name-input').value = p.name;
+      document.getElementById('profile-persist-checkbox').checked = p.persistInFile !== false;
+      document.getElementById('profile-form-title').textContent = `✏️ 编辑用户池：${p.name}`;
+      document.getElementById('btn-profile-submit').textContent = '💾 保存用户池';
+      document.getElementById('btn-profile-cancel-edit').classList.remove('hidden');
+      renderProfileGamesGrid(p.games || []);
+
+      const hiddenCount = (p.hiddenEvents || []).length;
+      const hiddenEl = document.getElementById('profile-hidden-info');
+      if (hiddenEl) {
+        hiddenEl.innerHTML = hiddenCount > 0
+          ? `本池已隐藏 ${hiddenCount} 条日程 <button type="button" onclick="restoreHiddenEvents('${escapeHtml(p.id)}')" class="ml-1 text-sky-600 dark:text-sky-400 hover:underline font-semibold">恢复全部</button>`
+          : '本池暂无隐藏日程';
+      }
+    }
+
+    function submitProfileForm() {
+      const editId = document.getElementById('profile-edit-id').value.trim();
+      const name = document.getElementById('profile-name-input').value.trim();
+      const persistInFile = !!document.getElementById('profile-persist-checkbox').checked;
+      let games = getCheckedProfileGames();
+      if (games.length === GAMES.length) games = []; // 全选等价于展示全部
+
+      if (!name) {
+        showToast('请输入用户池名称');
+        return;
+      }
+
+      if (editId) {
+        const p = state.profiles.find(x => x.id === editId);
+        if (p) {
+          p.name = name;
+          p.persistInFile = persistInFile;
+          p.games = games;
+          p.updatedAt = nowISOLocal();
+        }
+        showToast(`✅ 已更新用户池「${name}」`);
+      } else {
+        const newId = `u_${Date.now().toString(36)}`;
+        state.profiles.push(normalizeProfile({
+          id: newId,
+          name,
+          persistInFile,
+          games,
+          monthlyPasses: [],
+          hiddenEvents: [],
+          completed: {},
+          updatedAt: nowISOLocal(),
+        }, newId));
+        state.activeProfileId = newId;
+        state.selectedGames = [];
+        showToast(`✅ 已创建并切换到用户池「${name}」`);
+      }
+
+      if (persistInFile) markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      renderProfileList();
+      populateCustomEventSelects();
+      editProfileForm(getActiveProfile().id);
+    }
+
+    function deleteProfile(profileId) {
+      if (state.profiles.length <= 1) {
+        showToast('至少需要保留一个用户池');
+        return;
+      }
+      const idx = state.profiles.findIndex(p => p.id === profileId);
+      if (idx < 0) return;
+      const p = state.profiles[idx];
+      if (!confirm(`确认删除用户池「${p.name}」（包含其 ${(p.monthlyPasses || []).length} 张月卡）吗？`)) return;
+      const wasPersistent = p.persistInFile !== false;
+      state.profiles.splice(idx, 1);
+      if (state.activeProfileId === profileId) {
+        state.activeProfileId = state.profiles[0].id;
+        state.selectedGames = [];
+      }
+      if (wasPersistent) markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      renderProfileList();
+      populateCustomEventSelects();
+      editProfileForm(getActiveProfile().id);
+      showToast(`已删除用户池「${p.name}」`);
+    }
+
+    function restoreHiddenEvents(profileId) {
+      const p = getProfileById(profileId);
+      if (!p) return;
+      p.hiddenEvents = [];
+      p.updatedAt = nowISOLocal();
+      if (p.persistInFile !== false) markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      editProfileForm(p.id);
+      showToast(`已恢复「${p.name}」中被隐藏的全部日程`);
+    }
+
+    function populateCustomEventSelects() {
+      const profSel = document.getElementById('cev-profile');
+      if (profSel) {
+        const activeId = getActiveProfile().id;
+        profSel.innerHTML = `<option value="*">🌐 全局（所有用户池可见）</option>` + state.profiles.map(p =>
+          `<option value="${escapeHtml(p.id)}" ${p.id === activeId ? 'selected' : ''}>👤 仅「${escapeHtml(p.name)}」可见</option>`
+        ).join('');
+      }
+      const gameSel = document.getElementById('cev-game');
+      if (gameSel && gameSel.options.length === 0) {
+        gameSel.innerHTML = GAMES.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+      }
+      const startEl = document.getElementById('cev-start');
+      const endEl = document.getElementById('cev-end');
+      const todayIso = TODAY || getLocalTodayISO();
+      if (startEl && !startEl.value) startEl.value = todayIso;
+      if (endEl && !endEl.value) endEl.value = todayIso;
+    }
+
+    function submitCustomEventForm() {
+      const profileScope = document.getElementById('cev-profile')?.value || '*';
+      const game = document.getElementById('cev-game')?.value;
+      const tagVal = document.getElementById('cev-tag')?.value || '活动';
+      const title = document.getElementById('cev-title')?.value.trim();
+      const start = document.getElementById('cev-start')?.value;
+      let end = document.getElementById('cev-end')?.value || start;
+      const desc = document.getElementById('cev-desc')?.value.trim();
+
+      if (!title) { showToast('请输入日程标题'); return; }
+      if (!start) { showToast('请选择开始日期'); return; }
+      if (end < start) { showToast('结束日期不能早于开始日期'); return; }
+
+      let type = 'bar';
+      let tag = tagVal;
+      if (tagVal === '__stream__') { type = 'stream'; tag = ''; end = start; }
+      else if (tagVal === '__update__') { type = 'update'; tag = ''; end = start; }
+
+      const evObj = {
+        id: `${game}-custom-${Date.now().toString(36)}`,
+        game,
+        type,
+        tag,
+        title,
+        start,
+        end,
+        confidence: 'confirmed',
+        desc: desc || '自定义日程',
+      };
+      if (profileScope !== '*') evObj.profileId = profileScope;
+
+      if (!Array.isArray(state.customEvents)) state.customEvents = [];
+      state.customEvents.push(evObj);
+      markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+
+      document.getElementById('cev-title').value = '';
+      document.getElementById('cev-desc').value = '';
+      showToast(`✅ 已添加日程「${title}」（点击「💾 保存数据」可写入 schedule-data.js）`);
+    }
+
+    function assignEventProfile(eventId, targetProfileId) {
+      const ev = RESOLVED_BASE_EVENTS.find(x => x.id === eventId);
+      if (!ev) return;
+      const existingIdx = (state.customEvents || []).findIndex(x => x.id === eventId);
+      const updated = { ...ev };
+      if (targetProfileId) {
+        updated.profileId = targetProfileId;
+      } else {
+        delete updated.profileId;
+      }
+      if (existingIdx >= 0) state.customEvents[existingIdx] = updated;
+      else state.customEvents.push(updated);
+
+      markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      const drawer = document.getElementById('detail-drawer');
+      if (drawer && !drawer.classList.contains('translate-x-full')) {
+        if (!targetProfileId || targetProfileId === getActiveProfile().id) openDrawer(eventId);
+        else closeDrawer();
+      }
+      showToast(targetProfileId
+        ? `👤 已将该日程归属到「${getProfileById(targetProfileId).name}」`
+        : '🌐 已将该日程设为全局可见');
+    }
+
+    function hideEventInCurrentProfile(eventId) {
+      const p = getActiveProfile();
+      if (!Array.isArray(p.hiddenEvents)) p.hiddenEvents = [];
+      if (!p.hiddenEvents.includes(eventId)) p.hiddenEvents.push(eventId);
+      p.updatedAt = nowISOLocal();
+      if (p.persistInFile !== false) markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      closeDrawer();
+      showToast(`🙈 已在「${p.name}」中隐藏该日程（可在用户池设置中恢复）`);
+    }
+
+    function deleteEventPermanently(eventId) {
+      const ev = RESOLVED_BASE_EVENTS.find(x => x.id === eventId);
+      if (!ev) return;
+      if (!confirm(`确认永久删除日程「${ev.title}」吗？\n删除后将从当前视图移除，点击顶部「💾 保存数据」即可同步写入 schedule-data.js。`)) return;
+      if (!Array.isArray(state.deletedEventIds)) state.deletedEventIds = [];
+      if (!state.deletedEventIds.includes(eventId)) state.deletedEventIds.push(eventId);
+      state.customEvents = (state.customEvents || []).filter(x => x.id !== eventId);
+      markUnsaved();
+      saveState();
+      resolveScheduleData();
+      renderAll();
+      closeDrawer();
+      showToast('🗑️ 已删除日程（点击顶部「💾 保存数据」持久化到 schedule-data.js）');
+    }
+
+    // 右键菜单
+    function closeContextMenu() {
+      const menu = document.getElementById('context-menu');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    function openContextMenu(e, eventId) {
+      e.preventDefault();
+      e.stopPropagation();
+      hideTooltip();
+
+      const ev = EVENTS.find(x => x.id === eventId);
+      if (!ev) return;
+      const menu = document.getElementById('context-menu');
+      if (!menu) return;
+
+      const safeId = escapeHtml(ev.id);
+      const activeProfile = getActiveProfile();
+      let html = `<div class="px-3 py-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-700/70 truncate max-w-[240px]">${escapeHtml(ev.title)}</div>`;
+
+      if (ev.isMonthlyPass) {
+        const mpId = escapeHtml(ev.monthlyPassId);
+        const otherProfiles = state.profiles.filter(p => p.id !== activeProfile.id);
+        html += `
+          <button onclick="closeContextMenu(); renewMonthlyPass('${mpId}', false, 30)" class="w-full text-left px-3 py-2 hover:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-2 transition">
+            <span>🔄</span><span>一键续约 (+30天)</span>
+          </button>
+          <button onclick="closeContextMenu(); editMonthlyPass('${mpId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <span>✏️</span><span>编辑月卡</span>
+          </button>
+          ${otherProfiles.length ? `
+          <div class="border-t border-slate-200/70 dark:border-slate-700/70 my-1"></div>
+          <div class="px-3 py-1 text-[10px] text-slate-400">移动到其他用户池</div>
+          ${otherProfiles.map(p => `
+            <button onclick="closeContextMenu(); moveMonthlyPassToProfile('${mpId}', '${escapeHtml(p.id)}')" class="w-full text-left px-3 py-1.5 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center gap-2 transition">
+              <span>👤</span><span class="truncate">${escapeHtml(p.name)}</span>
+            </button>
+          `).join('')}
+          ` : ''}
+          <div class="border-t border-slate-200/70 dark:border-slate-700/70 my-1"></div>
+          <button onclick="closeContextMenu(); deleteMonthlyPass('${mpId}')" class="w-full text-left px-3 py-2 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-2 transition">
+            <span>🗑️</span><span>删除此月卡</span>
+          </button>
+        `;
+      } else {
+        const isDone = !!getCompletedMap()[ev.id];
+        const isOwnedByCurrent = ev.profileId === activeProfile.id;
+        html += `
+          <button onclick="closeContextMenu(); toggleComplete('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <span>${isDone ? '↩️' : '✓'}</span><span>${isDone ? '取消已完成标记' : '标记为已完成'}</span>
+          </button>
+          <button onclick="closeContextMenu(); openDrawer('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <span>📋</span><span>查看详情</span>
+          </button>
+          <button onclick="closeContextMenu(); assignEventProfile('${safeId}', '${isOwnedByCurrent ? '' : escapeHtml(activeProfile.id)}')" class="w-full text-left px-3 py-2 hover:bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center gap-2 transition">
+            <span>${isOwnedByCurrent ? '🌐' : '👤'}</span><span>${isOwnedByCurrent ? '改为全局所有用户可见' : `仅归属「${escapeHtml(activeProfile.name)}」`}</span>
+          </button>
+          <button onclick="closeContextMenu(); hideEventInCurrentProfile('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-2 transition">
+            <span>🙈</span><span>在当前用户池隐藏</span>
+          </button>
+          <div class="border-t border-slate-200/70 dark:border-slate-700/70 my-1"></div>
+          <button onclick="closeContextMenu(); deleteEventPermanently('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-2 transition">
+            <span>🗑️</span><span>删除此错误日程</span>
+          </button>
+        `;
+      }
+
+      menu.innerHTML = html;
+      menu.classList.remove('hidden');
+
+      const rect = menu.getBoundingClientRect();
+      let x = e.clientX;
+      let y = e.clientY;
+      if (x + rect.width > window.innerWidth - 8) x = window.innerWidth - rect.width - 8;
+      if (y + rect.height > window.innerHeight - 8) y = window.innerHeight - rect.height - 8;
+      menu.style.left = `${Math.max(8, x)}px`;
+      menu.style.top = `${Math.max(8, y)}px`;
     }
 
     // ==================== 12. 初始化启动 ====================
@@ -2442,12 +3445,23 @@
         }
       });
 
-      // ESC 快捷键关闭弹窗/抽屉
+      // 点击空白处或滚动时关闭右键菜单
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('context-menu');
+        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) {
+          closeContextMenu();
+        }
+      });
+      document.getElementById('gantt-scroller')?.addEventListener('scroll', closeContextMenu, { passive: true });
+
+      // ESC 快捷键关闭弹窗/抽屉/右键菜单
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          closeContextMenu();
           closeDrawer();
           closePatchModal();
           closeMonthlyPassModal();
+          closeProfileModal();
         }
       });
     });

@@ -2204,6 +2204,27 @@ window.GACHA_SCHEDULE_DATA = {
       "detail": "战舰世界 1/13 冰雪驿站扫雪/珍珠港自选船/圣诞箱/公会战/通行证二章集中截止；绝区零 1/12 3.4联动主活动＆领知更鸟截止。"
     }
   ],
+  "defaultProfileId": "default",
+  "profiles": [
+    {
+      "id": "default",
+      "name": "默认身份",
+      "persistInFile": true,
+      "games": [],
+      "monthlyPasses": [
+        {
+          "id": "zzz-mxoyv5s4",
+          "game": "zzz",
+          "label": "月卡",
+          "start": "2026-12-16",
+          "days": 42,
+          "unitDays": 30
+        }
+      ],
+      "hiddenEvents": [],
+      "updatedAt": "2026-12-30T16:37:00+08:00"
+    }
+  ],
   "monthlyPasses": [
     {
       "id": "zzz-mxoyv5s4",
