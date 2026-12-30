@@ -1,11 +1,15 @@
 // ============================================================================
-// 多游戏限时活动跨月甘特图 — 独立数据文件 (schedule-data.js)
-// 导出归档时间：2026/12/27 23:48:04
+// 多游戏限时活动跨月甘特图 — 自动生成数据文件 (schedule-data.js)
+// 最近同步时间 (UTC+8): 2026-12-30T12:06:05+08:00
+// 提示：此文件由 sync_schedule.py 自动维护，可直接由 index-v6.html 加载
 // ============================================================================
 
 window.GACHA_SCHEDULE_DATA = {
   "meta": {
-    "updatedAt": "2026-12-27T15:48:04.035Z"
+    "updatedAt": "2026-12-30T12:06:05+08:00",
+    "lastSyncDate": "2026-12-30",
+    "mode": "daily",
+    "lastSummary": "修复 12/28–12/29 新增 5 条活动的 type/tag 渲染错误；补录 12/27 dry-run 未落盘的 27 条排期及近 48 小时漏报项（绝区零 3.5 前瞻、终末地 2.0 前瞻/导览2000嵌晶玉/更新节点、原神 7.3 上下半卡池、绝区零 3.4 下半卡池、蔚蓝档案特别委托双倍、战舰世界新年兑换码）。"
   },
   "timeline": {
     "start": "2026-12-01",
@@ -239,9 +243,9 @@ window.GACHA_SCHEDULE_DATA = {
       "series": "大决战",
       "title": "大决战 黑白（市街）",
       "start": "2026-12-29",
-      "end": "2027-01-05",
+      "end": "2027-01-04",
       "confidence": "confirmed",
-      "desc": "12/29 开启，跨年至 2027/1/5 结算。"
+      "desc": "大决战 黑白（市街）国际服：2026-12-29 10:00 至 2027-01-05 02:59（UTC+8，即12-29 02:00至2027-01-04 18:59 UTC），end按规则记为最后完整可参与日2027-01-04；奖励领取期至2027-01-26 09:59（UTC+8），排名奖励的10连招募券可用至2027-02-28 22:59（UTC+8）。"
     },
     {
       "id": "ba-fr-set",
@@ -1270,12 +1274,12 @@ window.GACHA_SCHEDULE_DATA = {
       "game": "ww",
       "type": "bar",
       "tag": "卡池",
-      "title": "4.0下半：卢谢尔 UP 池（衍射·佩枪）",
+      "title": "4.0下半：露希尔 UP 池（衍射·佩枪）",
       "start": "2027-01-14",
       "end": "2027-02-02",
       "confidence": "estimated",
       "sourceUrl": "https://yololab.net/archives/wuthering-waves-version-4-0-update-guide",
-      "desc": "4.0 下半新限定五星「卢谢尔」唤取，具体开止时间待官方公告转正。"
+      "desc": "4.0 下半新限定五星「露希尔」唤取，具体开止时间待官方公告转正。"
     },
     {
       "id": "gf2-202612-maint-comp",
@@ -1465,10 +1469,10 @@ window.GACHA_SCHEDULE_DATA = {
       "tag": "福利",
       "title": "圣诞特惠（360天高账5折 / 舰艇券 / 银币船＆升级品折扣）",
       "start": "2026-12-18",
-      "end": "2026-12-26",
-      "confidence": "estimated",
-      "sourceUrl": "https://worldofwarships.asia/it/news/sales-and-events/holiday-discounts-1511/",
-      "desc": "WG 亚服圣诞特惠：360 天高级账号 5 折、军械库限时金币船优惠券、科技树银币船与升级品折扣及每日首胜经验加成（部分礼包截止 12/26，具体各分项截止日以军械库内倒计时为准）。"
+      "end": "2026-12-27",
+      "confidence": "confirmed",
+      "sourceUrl": "https://worldofwarships.asia/zh-tw/news/sales-and-events/holiday-discounts-1511/",
+      "desc": "12/18–12/27（高账礼包5折至 12/27 03:00；银币科技树＆升级品折扣至 12/28 03:00；12/25 03:00–1/1 03:00 船位5折）。官方 Happy Shipmas 公告确认。"
     },
     {
       "id": "ap-202612-abyss-2",
@@ -1640,6 +1644,498 @@ window.GACHA_SCHEDULE_DATA = {
       "confidence": "estimated",
       "sourceUrl": "https://forum.gamer.com.tw/C.php?bsn=82805&snA=335",
       "desc": "1.0 版本第二期高难「脑力激荡」，预计 2027/01/11 开启（截止日暂按 1.0 版本结束估算）。"
+    },
+    {
+      "id": "gi-202612-winter-funfair",
+      "game": "gi",
+      "type": "bar",
+      "title": "「暖冬欢趣乐园游」千星奇域冬日任务",
+      "start": "2026-12-28",
+      "end": "2027-01-14",
+      "confidence": "confirmed",
+      "sourceUrl": "https://www.hoyolab.com/article/47959592",
+      "desc": "12/28 12:00 开启，活动至 2027/01/15 03:59（任务完成窗口至 2027/01/11 03:59）。完成暖冬任务累积「游览心得」可领重现晶簇、奇丽凝晶、限定动作「生气跺脚」与冬日气泡表情；需先唤醒「千星奇域」奇偶。",
+      "tag": "活动"
+    },
+    {
+      "id": "ef-202612-mycology",
+      "game": "ef",
+      "type": "bar",
+      "title": "「密境行者-菌类秘事」空间组更新（嵌晶玉×600）",
+      "start": "2026-12-27",
+      "end": "2027-01-06",
+      "confidence": "confirmed",
+      "sourceUrl": "https://www.taptap.cn/moment/885832444526202339",
+      "desc": "12/27 12:00 开放 3 个协议空间（开启后常驻），完成主线「第一章-进程Ⅱ-开拓前路」可参与；累计奖励含嵌晶玉×600、存续的痕迹等，全部协议空间通关可获蚀刻章。本次为「密境行者」最后一次常驻更新。",
+      "tag": "活动"
+    },
+    {
+      "id": "ww-202612-matrix-s3-1",
+      "game": "ww",
+      "type": "bar",
+      "title": "终焉矩阵 第三周期 阶段1「心明魇灭」(400星声)",
+      "start": "2026-12-29",
+      "end": "2027-02-01",
+      "confidence": "estimated",
+      "series": "终焉矩阵",
+      "sourceUrl": "https://wutheringwaves.kurogames.com/zh-tw/main/news/detail/5978",
+      "desc": "阶段1于2026-12-29 04:00（UTC+8，服务器时间）开放，持续至4.1版本维护前（4.0版本预计2027-02-01结束，故end为估算）。阶段奖励含星声×400、调频仪、特级调谐器等；「心明魇灭」周期跨4.0–4.4版本共5个阶段，通过循环/挑战任务累积封装数据解锁周期奖励（羁旅印章、武器投影等）。",
+      "tag": "高难"
+    },
+    {
+      "id": "gi-202612-newyear-blessing",
+      "game": "gi",
+      "type": "bar",
+      "title": "社群活动「来自雪国的新年祝福」（兑换码领摩拉/经验/料理）",
+      "start": "2026-12-28",
+      "end": "2027-01-04",
+      "confidence": "confirmed",
+      "sourceUrl": "https://traveler.gg/new-years-blessings-from-the-land-of-snow",
+      "desc": "2026-12-28 11:00 至 2027-01-04 23:59（UTC+8）社交媒体贺卡互动活动，按各平台规则参与后私信发放兑换码：摩拉×20000、大英雄的经验×3、料理×5（永冬的恩典/晨间的秩序/能量补充餐/霜冻冰花汤/鳞光咏叹调各1），无原石；兑换码有效期至2027-01-10 00:00（UTC+8）。",
+      "tag": "福利"
+    },
+    {
+      "id": "ba-202612-xmas-coupon",
+      "game": "ba",
+      "type": "bar",
+      "title": "圣诞纪念特别兑换码 SNOWYTEAPARTY26（青辉石×300）",
+      "start": "2026-12-25",
+      "end": "2026-12-31",
+      "confidence": "confirmed",
+      "sourceUrl": "https://bluearchive.gg/christmas-celebration-special-coupon-notice",
+      "desc": "国际服（Global）兑换码，每个账号限用一次，奖励青辉石×300发至游戏内邮箱（邮件有效期7天）。兑换开放自2026-12-25 09:00（UTC+8），截止2026-12-31 22:59（UTC+8，即14:59 UTC）。",
+      "tag": "福利"
+    },
+    {
+      "id": "ba-202612-xmas-login",
+      "game": "ba",
+      "type": "bar",
+      "tag": "福利",
+      "title": "圣诞纪念特别登录礼（300青辉石）",
+      "start": "2026-12-24",
+      "end": "2026-12-31",
+      "confidence": "confirmed",
+      "desc": "12/24 09:00–12/31 22:59 (UTC+8) 登录即领青辉石×300，邮件7天有效",
+      "sourceUrl": "https://forum.nexon.com/bluearchivetw/board_view?board=3359&thread=3610520"
+    },
+    {
+      "id": "ba-202612-commissions-2x",
+      "game": "ba",
+      "type": "bar",
+      "tag": "福利",
+      "title": "特别委托双倍掉落（Commissions 2x）",
+      "start": "2026-12-29",
+      "end": "2027-01-04",
+      "confidence": "confirmed",
+      "desc": "国际服 2026/12/29 — 2027/01/04 与大决战黑白同期开启特别委托（活动报告/信用点）双倍掉落。",
+      "sourceUrl": "https://forum.nexon.com/bluearchive-en/"
+    },
+    {
+      "id": "al-202612-ring-whisper",
+      "game": "al",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「铃音寄语」（集3件指定换装得永恒礼盒）",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–12/30 23:59；直购或礼盒开出指定换装满3件得「永恒礼盒」×1",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "al-202612-fashion-issue-2",
+      "game": "al",
+      "type": "bar",
+      "tag": "签到",
+      "title": "「港区时尚特刊：今天请坠入这场浪漫（下）」",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–12/30 23:59；每日2次签到自选8款新换装，解锁限定剧情并获外观装备「浪漫心意」",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "al-202612-winter-wish",
+      "game": "al",
+      "type": "bar",
+      "tag": "福利",
+      "title": "「冬日的庆祝与祈愿」（心愿卡自选SSR舰船）",
+      "start": "2026-12-24",
+      "end": "2027-01-07",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–2027/1/7 维护；每日赠卡累计7天得心愿卡，自选齐柏林伯爵/贝尔法斯特/南达科他/古比雪夫/雷根斯堡/阿尔比恩/圣女贞德之一",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "al-202612-skin-shop-xmas",
+      "game": "al",
+      "type": "bar",
+      "tag": "活动",
+      "title": "换装商店限时上架（全新8款＆返场18款）",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–12/30 23:59；阿尔萨斯「受缚的幻梦」、玛克西米莉安·伊梅拉「宝藏与守护之龙」、瓦尔帕莱索「独享偏爱」等新装及多款返场",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "al-202612-giftbox-night-2",
+      "game": "al",
+      "type": "bar",
+      "tag": "福利",
+      "title": "「浪漫缤纷夜礼盒·II」＆「庆典狂欢夜礼盒·II」复刻（¥198）",
+      "start": "2026-12-24",
+      "end": "2027-01-06",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–2027/1/6 23:59；各限购1次，含随机换装＋钻石×2027、心智魔方等",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "al-202612-dorm-yorktown",
+      "game": "al",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「交流宿舍」新增约克城II＆「宿舍相伴日记」",
+      "start": "2026-12-24",
+      "end": "2027-01-07",
+      "confidence": "confirmed",
+      "desc": "12/24 维护后–2027/1/7 维护；完成每日解锁任务得专属契合度礼物「蝴蝶胸针」",
+      "sourceUrl": "https://www.taptap.cn/moment/884505792051414236"
+    },
+    {
+      "id": "gi-202612-pool-73a",
+      "game": "gi",
+      "type": "bar",
+      "tag": "卡池",
+      "title": "7.3上半：安娜丝塔夏 / 达妮卡 祈愿池",
+      "start": "2026-12-16",
+      "end": "2027-01-05",
+      "confidence": "confirmed",
+      "desc": "2026/12/16 7.3 版本更新后 — 2027/01/05，五星冰弓「安娜丝塔夏」与五星雷双手剑「达妮卡」限定祈愿。",
+      "sourceUrl": "https://ys.mihoyo.com/main/news"
+    },
+    {
+      "id": "gi-202701-pool-73b",
+      "game": "gi",
+      "type": "bar",
+      "tag": "卡池",
+      "title": "7.3下半：尼可 / 法尔伽 复刻祈愿池",
+      "start": "2027-01-06",
+      "end": "2027-01-26",
+      "confidence": "estimated",
+      "desc": "7.3 版本下半期复刻祈愿池（尼可、法尔伽），具体起止时间按版本周期暂估，待官方公告转正。",
+      "sourceUrl": "https://ys.mihoyo.com/main/news"
+    },
+    {
+      "id": "gi-202612-study-divergence",
+      "game": "gi",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「详寻殊异之理」差异校对挑战（420原石）",
+      "start": "2026-12-18",
+      "end": "2026-12-27",
+      "confidence": "confirmed",
+      "desc": "12/18 10:00–12/28 03:59；每日解锁1关共5关",
+      "sourceUrl": "https://ys.mihoyo.com/main/news/detail/168377"
+    },
+    {
+      "id": "gi-202612-onslaught",
+      "game": "gi",
+      "type": "bar",
+      "tag": "高难",
+      "title": "「幽境危战」紊乱地脉挑战",
+      "start": "2026-12-23",
+      "end": "2027-01-25",
+      "confidence": "confirmed",
+      "series": "幽境危战",
+      "desc": "12/23 10:00–2027/1/26 03:59；紊乱爆发期 12/23 10:00–2027/1/2 03:59",
+      "sourceUrl": "https://ys.mihoyo.com/main/news/detail/168433"
+    },
+    {
+      "id": "gi-202612-web-winter",
+      "game": "gi",
+      "type": "bar",
+      "tag": "福利",
+      "title": "网页活动「凛冬将尽」",
+      "start": "2026-12-16",
+      "end": "2026-12-29",
+      "confidence": "confirmed",
+      "desc": "12/16–12/29 23:59；补给券抽奖，专属任务最多20原石",
+      "sourceUrl": "https://genshin.hoyoverse.com/zh-tw/news/detail/168361"
+    },
+    {
+      "id": "gi-202701-planning",
+      "game": "gi",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「谋略推演·洞见之辩」战术布阵活动（420原石）",
+      "start": "2027-01-08",
+      "end": "2027-01-18",
+      "confidence": "estimated",
+      "desc": "7.3版本活动日历标注 2027/1/8–1/18，具体开启时间待官方公告",
+      "sourceUrl": "https://game8.co/games/Genshin-Impact/archives/637828"
+    },
+    {
+      "id": "zzz-202612-stream35",
+      "game": "zzz",
+      "type": "stream",
+      "title": "3.5版本「在我们的时代里」前瞻特别节目（19:30）",
+      "start": "2026-12-30",
+      "end": "2026-12-30",
+      "confidence": "confirmed",
+      "desc": "2026/12/30 19:30 (UTC+8) 正式播出，公布 3.5 版本情报、世界观 PV《旧都重建计划》及限定菲林兑换码。",
+      "sourceUrl": "https://zzz.mihoyo.com/news"
+    },
+    {
+      "id": "zzz-202612-pool-34b",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "卡池",
+      "title": "3.4下半：卡芙卡（联动）/ 爱丽丝 调频池",
+      "start": "2026-12-23",
+      "end": "2027-01-12",
+      "confidence": "estimated",
+      "desc": "3.4 下半联动限定 S 级代理人「卡芙卡」＆复刻 S 级代理人「爱丽丝」调频频段，预计持续至 3.4 版本结束。",
+      "sourceUrl": "https://zzz.mihoyo.com/news"
+    },
+    {
+      "id": "zzz-202612-maxdecibels",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「满格音浪大作战」",
+      "start": "2026-12-23",
+      "end": "2027-01-11",
+      "confidence": "confirmed",
+      "desc": "12/23 10:00–2027/1/12 03:59；5首曲目音游，奖励菲林/邦布券及养成材料",
+      "sourceUrl": "https://zenless.hoyoverse.com/zh-tw/news/168415"
+    },
+    {
+      "id": "zzz-202612-startrip",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "签到",
+      "title": "「星途赴约」7日登录（240菲林＋帕姆配饰）",
+      "start": "2026-12-23",
+      "end": "2027-01-11",
+      "confidence": "confirmed",
+      "desc": "12/23 10:00–2027/1/12 03:59",
+      "sourceUrl": "https://zzz.mihoyo.com/m/news/167568"
+    },
+    {
+      "id": "zzz-202612-ehnnah",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "签到",
+      "title": "「『嗯呢』从天降」7日登录（邦布券×10）",
+      "start": "2026-12-23",
+      "end": "2027-01-11",
+      "confidence": "confirmed",
+      "desc": "12/23 10:00–2027/1/12 03:59",
+      "sourceUrl": "https://zzz.mihoyo.com/m/news/167568"
+    },
+    {
+      "id": "zzz-202612-heart",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「心意不可思议！」心笺留言",
+      "start": "2026-12-16",
+      "end": "2027-01-03",
+      "confidence": "confirmed",
+      "desc": "12/16 10:00–2027/1/4 03:59；查看14封留言得菲林、邦布券及养成材料",
+      "sourceUrl": "https://zzz.mihoyo.com/news/168330"
+    },
+    {
+      "id": "zzz-202701-gift-delivery",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "签到",
+      "title": "「惊喜派送中」7日登录（菲林×1600）",
+      "start": "2027-01-01",
+      "end": "2027-01-11",
+      "confidence": "confirmed",
+      "desc": "2027/1/1 10:00–1/12 03:59；累计登录7天共得菲林×1600",
+      "sourceUrl": "https://zzz.mihoyo.com/m/news/167568"
+    },
+    {
+      "id": "ww-202612-blockduel",
+      "game": "ww",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「方块对决·命运博弈」休闲活动（1200星声）",
+      "start": "2026-12-22",
+      "end": "2027-02-01",
+      "confidence": "confirmed",
+      "desc": "4.0更新后–2027/2/1 11:59；构筑对战玩法",
+      "sourceUrl": "https://www.kurobbs.com/mc/post/1583564417287954432"
+    },
+    {
+      "id": "ww-202612-wildgift",
+      "game": "ww",
+      "type": "bar",
+      "tag": "签到",
+      "title": "「旷野赠礼」七日签到（浮金波纹×5）",
+      "start": "2026-12-22",
+      "end": "2027-01-31",
+      "confidence": "confirmed",
+      "desc": "4.0更新后–2027/2/1 03:59",
+      "sourceUrl": "https://www.taptap.cn/moment/884388036517824123"
+    },
+    {
+      "id": "ww-202612-traces",
+      "game": "ww",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「昔影寻踪」拍照寻景（400星声）",
+      "start": "2026-12-31",
+      "end": "2027-01-13",
+      "confidence": "confirmed",
+      "desc": "12/31 04:00–2027/1/14 03:59",
+      "sourceUrl": "https://www.taptap.cn/moment/884388036517824123"
+    },
+    {
+      "id": "ww-202612-whimpering-12",
+      "game": "ww",
+      "type": "bar",
+      "tag": "高难",
+      "title": "冥歌海墟 12月期（800星声）",
+      "start": "2026-12-21",
+      "end": "2027-01-18",
+      "confidence": "confirmed",
+      "series": "冥歌海墟",
+      "desc": "12/21更新，本期持续至2027/1/18",
+      "sourceUrl": "https://www.taptap.cn/moment/877270234329779173"
+    },
+    {
+      "id": "ak-202612-newyear-kernel",
+      "game": "ak",
+      "type": "bar",
+      "tag": "卡池",
+      "title": "【跨年欢庆·中坚】限时寻访",
+      "start": "2026-12-24",
+      "end": "2027-01-06",
+      "confidence": "confirmed",
+      "desc": "12/24 04:00–2027/1/7 03:59；首次6星必为未拥有的中坚6星",
+      "sourceUrl": "https://www.taptap.cn/moment/884474478657013820"
+    },
+    {
+      "id": "ak-202612-newyear-signin",
+      "game": "ak",
+      "type": "bar",
+      "tag": "签到",
+      "title": "跨年纪念限时签到（7日）",
+      "start": "2026-12-30",
+      "end": "2027-01-08",
+      "confidence": "confirmed",
+      "desc": "12/30 04:00–2027/1/9 03:59；第3日合成玉×200、第6日模组数据块×1等",
+      "sourceUrl": "https://www.taptap.cn/moment/884060053777155399"
+    },
+    {
+      "id": "ak-202612-newyear-tongxin",
+      "game": "ak",
+      "type": "bar",
+      "tag": "卡池",
+      "title": "【跨年欢庆·同心】限时寻访",
+      "start": "2027-01-01",
+      "end": "2027-01-14",
+      "confidence": "confirmed",
+      "desc": "2027/1/1 00:00–1/15 03:59；首个6星必为未拥有干员",
+      "sourceUrl": "https://www.taptap.cn/moment/884060053777155399"
+    },
+    {
+      "id": "ak-202612-newyear-pack",
+      "game": "ak",
+      "type": "bar",
+      "tag": "福利",
+      "title": "新年组合包（三选一十连＆罗德岛组合包）",
+      "start": "2027-01-01",
+      "end": "2027-01-14",
+      "confidence": "confirmed",
+      "desc": "2027/1/1 00:00–1/15 03:59；三选一凭证有效期至2/19 03:59",
+      "sourceUrl": "https://www.taptap.cn/moment/884060053777155399"
+    },
+    {
+      "id": "ef-202612-stream20",
+      "game": "ef",
+      "type": "stream",
+      "title": "2.0「苍白的终结者」一周年庆前瞻特别节目（19:30）",
+      "start": "2026-12-29",
+      "end": "2026-12-29",
+      "confidence": "confirmed",
+      "desc": "2026/12/29 19:30 (UTC+8) 播出 2.0 周年庆典前瞻，公布新地区白垩洲、罗德岛陆行舰及一周年兑换码 ENDFIELDV2。",
+      "sourceUrl": "https://endfield.hypergryph.com/"
+    },
+    {
+      "id": "ef-202612-v20-guide",
+      "game": "ef",
+      "type": "bar",
+      "tag": "福利",
+      "title": "2.0「苍白的终结者」导览预约网页活动（嵌晶玉×2000）",
+      "start": "2026-12-29",
+      "end": "2027-01-06",
+      "confidence": "confirmed",
+      "desc": "2026/12/29 — 2027/01/07 04:00 (UTC+8，最后完整参与日 1/6)；预约并浏览 2.0 导览专题页可领嵌晶玉×2000、折金票×10000 等奖励。",
+      "sourceUrl": "https://endfield.hypergryph.com/"
+    },
+    {
+      "id": "ef-202701-upd20",
+      "game": "ef",
+      "type": "update",
+      "title": "2.0版本「苍白的终结者」正式上线",
+      "start": "2027-01-07",
+      "end": "2027-01-07",
+      "confidence": "confirmed",
+      "desc": "2027/01/07 迎来 2.0 一周年大版本更新，上线前注意清空当期版本活动与 2.0 导览预约奖励。",
+      "sourceUrl": "https://endfield.hypergryph.com/"
+    },
+    {
+      "id": "wows-202612-steam-socks",
+      "game": "wows",
+      "type": "bar",
+      "tag": "福利",
+      "title": "Steam「圣诞袜小惊喜」（14信号旗＆2个更多煤炭箱）",
+      "start": "2026-12-25",
+      "end": "2027-01-12",
+      "confidence": "confirmed",
+      "desc": "12/25 18:00–2027/1/12 23:59 (UTC+8)；Steam 参与并打1场≥150基础经验战斗领取，每账号一次",
+      "sourceUrl": "https://worldofwarships.asia/en/news/community/apac-santas-winter-activities-2026/"
+    },
+    {
+      "id": "wows-202612-ny-triple",
+      "game": "wows",
+      "type": "bar",
+      "tag": "福利",
+      "title": "新年三倍首胜（每日首胜+200%经验）",
+      "start": "2026-12-29",
+      "end": "2027-01-04",
+      "confidence": "confirmed",
+      "desc": "12/29 05:00–2027/1/5 05:00 (UTC+8)",
+      "sourceUrl": "https://worldofwarships.asia/zh-tw/news/sales-and-events/holiday-discounts-1511/"
+    },
+    {
+      "id": "wows-202612-ny-codes",
+      "game": "wows",
+      "type": "bar",
+      "tag": "福利",
+      "title": "亚服圣诞/新年兑换码汇总（2026CHRISTMASWOWS 等）",
+      "start": "2026-12-25",
+      "end": "2027-01-12",
+      "confidence": "estimated",
+      "desc": "亚服可用码：2026CHRISTMASWOWS（亚服专属任务）、ALLIGOTWASIXSEVENTPASSPOINTS（30通行证点）、2026HOLIDAYOMEN（圣诞箱×1）、NJ26WOWS（稀有加成箱×1）；失效日按 15.11 版本末暂估，建议尽快兑换。",
+      "sourceUrl": "https://www.wows-gamer-blog.com/2023/10/bonus-codes.html"
+    },
+    {
+      "id": "sp-202612-handbook",
+      "game": "sp",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「短途旅行指南」限时活动",
+      "start": "2026-12-31",
+      "end": "2027-01-17",
+      "confidence": "estimated",
+      "desc": "1.0版本日历；任务每7天重置，奖励反应釜晶体等",
+      "sourceUrl": "https://silverpalace.elementagames.com/zh-cn/newsDetail?id=374"
     }
   ],
   "highlights": [

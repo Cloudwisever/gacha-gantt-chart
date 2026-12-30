@@ -127,11 +127,14 @@ def build_existing_context(state: dict, today_str: str) -> str:
             item = {
                 "id": ev.get("id"),
                 "game": ev.get("game"),
+                "type": ev.get("type", "bar"),
                 "title": ev.get("title"),
                 "start": ev.get("start"),
                 "end": ev.get("end"),
                 "confidence": ev.get("confidence", "confirmed"),
             }
+            if ev.get("tag"):
+                item["tag"] = ev["tag"]
             if ev.get("series"):
                 item["series"] = ev["series"]
             active.append(item)

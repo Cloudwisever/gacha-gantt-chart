@@ -136,12 +136,27 @@ def check_enum_and_required(patch: dict, baseline: dict, issues: list) -> None:
                     f"bar 类型缺少合法 tag（当前: '{ev.get('tag')}'）。",
                     f"请将 tag 设为 {sorted(VALID_TAGS)} 之一。"
                 )
-        elif ev_type in ("stream", "update") and ev.get("tag"):
-            add_issue(
-                issues, "ERROR", "enum_and_required", loc,
-                f"{ev_type} 类型节点不应填写 tag（当前: '{ev.get('tag')}'）。",
-                "请将 tag 设为空字符串 \"\" 或删除该字段。"
-            )
+        elif ev_type in ("stream", "update"):
+            if ev.get("tag"):
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"{ev_type} 类型节点不应填写 tag（当前: '{ev.get('tag')}'）。",
+                    "请将 tag 设为空字符串 \"\" 或删除该字段。"
+                )
+            if ev.get("series"):
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"{ev_type} 类型为单日节点，不应填写周期 series（当前: '{ev.get('series')}'）。",
+                    "周期高难/系列活动请将 type 改为 \"bar\" 并填写对应 tag（如 \"高难\"）。"
+                )
+            s_str = ev.get("start")
+            e_str = ev.get("end") or s_str
+            if s_str and e_str and s_str != e_str:
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"{ev_type} 仅用于单日前瞻直播或维护更新节点，但当前跨越多天 ({s_str} ~ {e_str})。",
+                    f"若为跨日活动/福利/卡池/高难，请将 type 改为 \"bar\" 并补充合法 tag（{sorted(VALID_TAGS)}）；若确为单日节点，请令 end == start。"
+                )
 
         conf = ev.get("confidence")
         if conf and conf not in VALID_CONFIDENCE:
@@ -150,6 +165,42 @@ def check_enum_and_required(patch: dict, baseline: dict, issues: list) -> None:
                 f"非法 confidence: '{conf}'。",
                 "confidence 必须是 'confirmed' 或 'estimated'。"
             )
+
+    base_map = {e["id"]: e for e in baseline.get("events", []) if isinstance(e, dict) and e.get("id")}
+    for ev_id, fields in (patch.get("UPDATE_EVENTS") or {}).items():
+        if not isinstance(fields, dict):
+            continue
+        loc = f"UPDATE_EVENTS['{ev_id}']"
+        merged = {**base_map.get(ev_id, {}), **fields}
+        ev_type = merged.get("type")
+        if "type" in fields and ev_type not in VALID_TYPES:
+            add_issue(
+                issues, "ERROR", "enum_and_required", loc,
+                f"非法 type: '{ev_type}'。",
+                f"type 必须是 {sorted(VALID_TYPES)} 之一。"
+            )
+        if ev_type == "bar" and ("type" in fields or "tag" in fields):
+            if merged.get("tag") not in VALID_TAGS:
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"更新后 bar 类型缺少合法 tag（当前: '{merged.get('tag')}'）。",
+                    f"请将 tag 设为 {sorted(VALID_TAGS)} 之一。"
+                )
+        elif ev_type in ("stream", "update") and any(k in fields for k in ("type", "start", "end", "tag", "series")):
+            if merged.get("tag"):
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"{ev_type} 类型节点不应填写 tag（当前: '{merged.get('tag')}'）。",
+                    "请将 tag 设为空字符串 \"\"。"
+                )
+            s_str = merged.get("start")
+            e_str = merged.get("end") or s_str
+            if s_str and e_str and s_str != e_str:
+                add_issue(
+                    issues, "ERROR", "enum_and_required", loc,
+                    f"{ev_type} 仅用于单日节点，但更新后跨越多天 ({s_str} ~ {e_str})。",
+                    "跨日活动请将 type 改为 \"bar\" 并填写合法 tag。"
+                )
 
 
 @rule("date_format_order")
