@@ -1,6 +1,7 @@
 // ============================================================================
-// 多游戏限时活动跨月甘特图 — 独立数据文件 (schedule-data.js)
-// 最近保存时间：2026/12/31 09:51:51
+// 多游戏限时活动跨月甘特图 — 自动生成数据文件 (schedule-data.js)
+// 最近同步时间 (UTC+8): 2026-12-31T01:51:51.777Z
+// 提示：此文件由 sync_schedule.py 自动维护，可直接由 index.html 加载
 // ============================================================================
 
 window.GACHA_SCHEDULE_DATA = {
@@ -104,43 +105,6 @@ window.GACHA_SCHEDULE_DATA = {
       "end": "2026-12-21",
       "confidence": "confirmed",
       "desc": "12/7 04:00 开启，12/21 03:59 截止，累计签到领奖励。"
-    },
-    {
-      "id": "ww-toa-42",
-      "game": "ww",
-      "type": "bar",
-      "tag": "高难",
-      "series": "逆境深塔",
-      "title": "逆境深塔 42期 (800星声)",
-      "start": "2026-12-01",
-      "end": "2026-12-06",
-      "confidence": "confirmed",
-      "desc": "四周一轮（周一 04:00 刷新），满星可获 800 星声，12/7 03:59 结算。"
-    },
-    {
-      "id": "ww-toa-43",
-      "game": "ww",
-      "type": "bar",
-      "tag": "高难",
-      "series": "逆境深塔",
-      "title": "逆境深塔 43期 (800星声)",
-      "start": "2026-12-07",
-      "end": "2027-01-03",
-      "confidence": "confirmed",
-      "desc": "12/7 04:00 刷新，2027/1/4 03:59 结算，满星 800 星声。",
-      "sourceUrl": "https://forum.gamer.com.tw/C.php?bsn=74934&snA=5258"
-    },
-    {
-      "id": "ww-wh-11",
-      "game": "ww",
-      "type": "bar",
-      "tag": "高难",
-      "series": "冥歌海墟",
-      "title": "冥歌海墟 11月期 (800星声)",
-      "start": "2026-12-01",
-      "end": "2026-12-06",
-      "confidence": "confirmed",
-      "desc": "四周一轮，12/6 晚结算（12/7 04:00 刷新下期），满奖励 800 星声。"
     },
     {
       "id": "ww-mx-38",
@@ -495,42 +459,6 @@ window.GACHA_SCHEDULE_DATA = {
       "sourceUrl": "https://gnn.gamer.com.tw/detail.php?sn=316269"
     },
     {
-      "id": "gi-it-12",
-      "game": "gi",
-      "type": "bar",
-      "tag": "高难",
-      "series": "幻想真境剧诗",
-      "title": "幻想真境剧诗 12月期 (至多1000原石)",
-      "start": "2026-12-01",
-      "end": "2026-12-31",
-      "confidence": "confirmed",
-      "desc": "每月 1 日 04:00 刷新，打通 10 幕/月谕模式至多领 1000 原石。"
-    },
-    {
-      "id": "gi-sa-11",
-      "game": "gi",
-      "type": "bar",
-      "tag": "高难",
-      "series": "深境螺旋",
-      "title": "深境螺旋 11月期 (800原石)",
-      "start": "2026-11-16",
-      "end": "2026-12-15",
-      "confidence": "confirmed",
-      "desc": "每月 16 日 04:00 刷新，本期 12/15 晚截止，满星 800 原石。"
-    },
-    {
-      "id": "gi-sa-12",
-      "game": "gi",
-      "type": "bar",
-      "tag": "高难",
-      "series": "深境螺旋",
-      "title": "深境螺旋 12月期 (800原石)",
-      "start": "2026-12-16",
-      "end": "2027-01-15",
-      "confidence": "confirmed",
-      "desc": "12/16 04:00 刷新，1/15 晚截止，满星 800 原石。"
-    },
-    {
       "id": "gi-st-72",
       "game": "gi",
       "type": "bar",
@@ -596,90 +524,6 @@ window.GACHA_SCHEDULE_DATA = {
       "end": "2026-12-23",
       "confidence": "confirmed",
       "desc": "3.4 版本签到福利，累计登录领 480 菲林。"
-    },
-    {
-      "id": "zzz-sd-1",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "式舆防卫战",
-      "title": "式舆防卫战 12月上 (720菲林)",
-      "start": "2026-12-01",
-      "end": "2026-12-04",
-      "confidence": "confirmed",
-      "desc": "双周周五 04:00 刷新，本期 12/4 晚结算，满 S 领 720 菲林。"
-    },
-    {
-      "id": "zzz-sd-2",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "式舆防卫战",
-      "title": "式舆防卫战 12月中 (720菲林)",
-      "start": "2026-12-05",
-      "end": "2026-12-18",
-      "confidence": "confirmed",
-      "desc": "12/5 04:00 刷新，12/18 晚结算，720 菲林。"
-    },
-    {
-      "id": "zzz-sd-3",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "式舆防卫战",
-      "title": "式舆防卫战 跨年期 (720菲林)",
-      "start": "2026-12-19",
-      "end": "2026-12-31",
-      "confidence": "estimated",
-      "desc": "12/19 04:00 刷新，1/1 晚结算，720 菲林。"
-    },
-    {
-      "id": "zzz-sd-6",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "式舆防卫战",
-      "title": "式舆防卫战 2月期 (720菲林)",
-      "start": "2027-01-30",
-      "end": "2027-02-12",
-      "confidence": "estimated",
-      "desc": "1/30 04:00 刷新，延续至 2 月中，720 菲林。"
-    },
-    {
-      "id": "zzz-da-1",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "危局强袭战",
-      "title": "危局强袭战 3.4首期 (300菲林)",
-      "start": "2026-12-02",
-      "end": "2026-12-11",
-      "confidence": "confirmed",
-      "desc": "3.4 上线提前开启，12/11 晚结算，6 星即拿满 300 菲林。"
-    },
-    {
-      "id": "zzz-da-2",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "危局强袭战",
-      "title": "危局强袭战 12月中 (300菲林)",
-      "start": "2026-12-12",
-      "end": "2026-12-25",
-      "confidence": "estimated",
-      "desc": "12/12 04:00 刷新，12/25 晚结算，300 菲林。"
-    },
-    {
-      "id": "zzz-da-3",
-      "game": "zzz",
-      "type": "bar",
-      "tag": "高难",
-      "series": "危局强袭战",
-      "title": "危局强袭战 跨年期 (300菲林)",
-      "start": "2026-12-26",
-      "end": "2027-01-07",
-      "confidence": "estimated",
-      "desc": "12/26 04:00 刷新，1/8 晚结算，300 菲林。"
     },
     {
       "id": "ef-ver",
@@ -1474,19 +1318,6 @@ window.GACHA_SCHEDULE_DATA = {
       "desc": "12/18–12/27（高账礼包5折至 12/27 03:00；银币科技树＆升级品折扣至 12/28 03:00；12/25 03:00–1/1 03:00 船位5折）。官方 Happy Shipmas 公告确认。"
     },
     {
-      "id": "ap-202612-abyss-2",
-      "game": "ap",
-      "type": "bar",
-      "tag": "高难",
-      "series": "汐变圜影",
-      "title": "汐变圜影 第2期 (700秘虹晶)",
-      "start": "2026-12-24",
-      "end": "2027-01-20",
-      "confidence": "estimated",
-      "sourceUrl": "https://forum.gamer.com.tw/C.php?bsn=79865&snA=1405",
-      "desc": "官方确认 2026/12/24 04:00 (UTC+8) 重置开放新一期「汐变圜影」，敌人、环境加成与集星奖励进度刷新（结束日暂按约 4 周周期估算）。"
-    },
-    {
       "id": "ww-202612-maint-comp40",
       "game": "ww",
       "type": "bar",
@@ -1994,19 +1825,6 @@ window.GACHA_SCHEDULE_DATA = {
       "sourceUrl": "https://www.taptap.cn/moment/884388036517824123"
     },
     {
-      "id": "ww-202612-whimpering-12",
-      "game": "ww",
-      "type": "bar",
-      "tag": "高难",
-      "title": "冥歌海墟 12月期（800星声）",
-      "start": "2026-12-21",
-      "end": "2027-01-18",
-      "confidence": "confirmed",
-      "series": "冥歌海墟",
-      "desc": "12/21更新，本期持续至2027/1/18",
-      "sourceUrl": "https://www.taptap.cn/moment/877270234329779173"
-    },
-    {
       "id": "ak-202612-newyear-kernel",
       "game": "ak",
       "type": "bar",
@@ -2293,19 +2111,6 @@ window.GACHA_SCHEDULE_DATA = {
       "desc": "12/29《项目组来信》公布：2027/01/05 版本更新后通过游戏内邮件全服发放【旅伴邀约·星辉】×1，可自选「恒常观测」5星角色（需在 1/5 维护前注册并解锁邮箱，邮件有效期30天）。"
     },
     {
-      "id": "gi-202701-it-01",
-      "game": "gi",
-      "type": "bar",
-      "tag": "高难",
-      "series": "幻想真境剧诗",
-      "title": "幻想真境剧诗 1月期 雷/冰/风 (至多1000原石)",
-      "start": "2027-01-01",
-      "end": "2027-01-31",
-      "confidence": "confirmed",
-      "sourceUrl": "https://ys.mihoyo.com/main/news",
-      "desc": "2027/01/01 04:00 刷新，限定元素：雷、冰、风；开幕角色：八重神子/北斗/桑多涅/夏洛蒂/梦见月瑞希/雅珂达；特邀角色：尼可/杜林/希诺宁/爱诺，打通月谕模式至多领1000原石。"
-    },
-    {
       "id": "ak-202612-linglong-wish",
       "game": "ak",
       "type": "bar",
@@ -2469,5 +2274,106 @@ window.GACHA_SCHEDULE_DATA = {
       "unitDays": 17
     }
   ],
-  "patches": []
+  "patches": [],
+  "recurringSeries": [
+    {
+      "id": "rec-gi-it",
+      "game": "gi",
+      "series": "幻想真境剧诗",
+      "tag": "高难",
+      "titleTemplate": "幻想真境剧诗 {month}月期 (至多1000原石)",
+      "rule": {
+        "kind": "monthly",
+        "startDay": 1
+      },
+      "confidence": "confirmed",
+      "desc": "每月 1 日 04:00 刷新，次月 1 日 03:59 结算，打通 10 幕/月谕模式至多领 1000 原石。"
+    },
+    {
+      "id": "rec-gi-sa",
+      "game": "gi",
+      "series": "深境螺旋",
+      "tag": "高难",
+      "titleTemplate": "深境螺旋 {month}月期 (800原石)",
+      "rule": {
+        "kind": "monthly",
+        "startDay": 16
+      },
+      "confidence": "confirmed",
+      "desc": "每月 16 日 04:00 刷新，次月 16 日 03:59 结算，满星 800 原石。"
+    },
+    {
+      "id": "rec-ww-toa",
+      "game": "ww",
+      "series": "逆境深塔",
+      "tag": "高难",
+      "titleTemplate": "逆境深塔 {cycle}期 (800星声)",
+      "rule": {
+        "kind": "fixed_days",
+        "anchorStart": "2026-12-07",
+        "periodDays": 28,
+        "anchorCycle": 43
+      },
+      "confidence": "confirmed",
+      "desc": "四周一轮（周一 04:00 刷新，第 29 日 03:59 结算），满星 800 星声。"
+    },
+    {
+      "id": "rec-ww-wh",
+      "game": "ww",
+      "series": "冥歌海墟",
+      "tag": "高难",
+      "titleTemplate": "冥歌海墟 {startShort}期 (800星声)",
+      "rule": {
+        "kind": "fixed_days",
+        "anchorStart": "2026-12-21",
+        "periodDays": 28
+      },
+      "confidence": "confirmed",
+      "desc": "四周一轮（周一 04:00 刷新，与逆境深塔错开两周），满奖励 800 星声。"
+    },
+    {
+      "id": "rec-zzz-sd",
+      "game": "zzz",
+      "series": "式舆防卫战",
+      "tag": "高难",
+      "titleTemplate": "式舆防卫战 {startShort}期 (720菲林)",
+      "rule": {
+        "kind": "fixed_days",
+        "anchorStart": "2026-12-25",
+        "periodDays": 14
+      },
+      "confidence": "confirmed",
+      "desc": "双周周五 04:00 刷新（第 15 日 03:59 结算），满 S 领 720 菲林。"
+    },
+    {
+      "id": "rec-zzz-da",
+      "game": "zzz",
+      "series": "危局强袭战",
+      "tag": "高难",
+      "titleTemplate": "危局强袭战 {startShort}期 (300菲林)",
+      "rule": {
+        "kind": "fixed_days",
+        "anchorStart": "2026-12-18",
+        "periodDays": 14
+      },
+      "confidence": "confirmed",
+      "desc": "双周周五 04:00 刷新（与式舆防卫战错开一周），6 星即拿满 300 菲林。"
+    },
+    {
+      "id": "rec-ap-abyss",
+      "game": "ap",
+      "series": "汐变圜影",
+      "tag": "高难",
+      "titleTemplate": "汐变圜影 第{cycle}期 (700秘虹晶)",
+      "rule": {
+        "kind": "fixed_days",
+        "anchorStart": "2026-12-24",
+        "periodDays": 14,
+        "anchorCycle": 2,
+        "minStart": "2026-12-24"
+      },
+      "confidence": "confirmed",
+      "desc": "「日渡尘影」高难轮替关卡，每两周 04:00 重置，满 21 星可拿满约 700 秘虹晶。"
+    }
+  ]
 };

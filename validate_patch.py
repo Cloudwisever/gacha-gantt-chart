@@ -380,6 +380,28 @@ def check_series_overlap(patch: dict, baseline: dict, issues: list) -> None:
                     )
 
 
+@rule("recurring_series_hint")
+def check_recurring_series_hint(patch: dict, baseline: dict, issues: list) -> None:
+    rec_pairs = {
+        (r.get("game"), r.get("series"))
+        for r in (baseline.get("recurringSeries") or [])
+        if isinstance(r, dict) and r.get("game") and r.get("series")
+    }
+    if not rec_pairs:
+        return
+    for idx, ev in enumerate(patch.get("ADD_EVENTS") or []):
+        if not isinstance(ev, dict):
+            continue
+        pair = (ev.get("game"), ev.get("series"))
+        if pair in rec_pairs:
+            add_issue(
+                issues, "WARN", "recurring_series_hint",
+                f"ADD_EVENTS[{idx}] (id='{ev.get('id', '?')}')",
+                f"({pair[0]}/{pair[1]}) 已配置在 recurringSeries 自动无限循环，常规轮换无需手动补录。",
+                "仅当官方公告对某一期做了特殊提前/延期调档时才保留此覆盖条目；否则请移除。"
+            )
+
+
 @rule("source_url_hint")
 def check_source_url_hint(patch: dict, baseline: dict, issues: list) -> None:
     for idx, ev in enumerate(patch.get("ADD_EVENTS") or []):

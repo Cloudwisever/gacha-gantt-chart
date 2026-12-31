@@ -865,6 +865,15 @@
       return p.completed;
     }
 
+    function isTsNewer(tsA, tsB) {
+      if (!tsA) return false;
+      if (!tsB) return true;
+      const msA = Date.parse(tsA);
+      const msB = Date.parse(tsB);
+      if (!isNaN(msA) && !isNaN(msB)) return msA > msB;
+      return tsA > tsB;
+    }
+
     function mergeProfilesFromBase() {
       const baseProfiles = Array.isArray(BASE_DATA.profiles) ? BASE_DATA.profiles : [];
       if (baseProfiles.length === 0) {
@@ -881,7 +890,7 @@
           const baseTs = bp.updatedAt || BASE_DATA.meta?.updatedAt || '';
           const localTs = lp.updatedAt || '';
           // 当文件中的该用户池版本更新时（例如另一设备推上了新月卡），拉取其配置与月卡，同时保留本机打卡记录
-          if (baseTs && (!localTs || baseTs > localTs)) {
+          if (isTsNewer(baseTs, localTs)) {
             localMap.set(bp.id, {
               ...bp,
               completed: lp.completed || {},
@@ -1047,6 +1056,106 @@
       return patch;
     }
 
+    function formatRecurringTitle(tpl, ctx) {
+      return String(tpl || '')
+        .replace(/\{year\}/g, String(ctx.year ?? ''))
+        .replace(/\{month\}/g, String(ctx.month ?? ''))
+        .replace(/\{startShort\}/g, String(ctx.startShort ?? ''))
+        .replace(/\{endShort\}/g, String(ctx.endShort ?? ''))
+        .replace(/\{cycle\}/g, ctx.cycle != null ? String(ctx.cycle) : '');
+    }
+
+    function hasExplicitSeriesOverride(explicitEvents, game, series, start, end) {
+      return explicitEvents.some(ev => {
+        if (ev.game !== game || ev.series !== series) return false;
+        const evEnd = ev.end || ev.start;
+        return ev.start <= end && evEnd >= start;
+      });
+    }
+
+    function expandRecurringSeries(seriesList, winStart, winEnd, explicitEvents) {
+      if (!Array.isArray(seriesList) || seriesList.length === 0) return [];
+      const out = [];
+      const wStartDate = parseISO(winStart);
+      const wEndDate = parseISO(winEnd);
+
+      seriesList.forEach(rec => {
+        if (!rec || !rec.id || !rec.game || !rec.rule) return;
+        const rule = rec.rule;
+        const minStart = rule.minStart || '';
+        const maxEnd = rule.maxEnd || '';
+
+        const tryPush = (start, end, cycle = null) => {
+          if (end < winStart || start > winEnd) return;
+          if (minStart && start < minStart) return;
+          if (maxEnd && start > maxEnd) return;
+          if (hasExplicitSeriesOverride(explicitEvents, rec.game, rec.series, start, end)) return;
+
+          const sDate = parseISO(start);
+          const title = formatRecurringTitle(rec.titleTemplate || rec.series, {
+            year: sDate.getFullYear(),
+            month: sDate.getMonth() + 1,
+            startShort: formatShortDate(start),
+            endShort: formatShortDate(end),
+            cycle,
+          });
+          out.push({
+            id: `${rec.id}_${start}`,
+            recurringId: rec.id,
+            isRecurring: true,
+            game: rec.game,
+            type: 'bar',
+            tag: rec.tag || '高难',
+            series: rec.series,
+            title,
+            start,
+            end,
+            confidence: rec.confidence || 'confirmed',
+            desc: rec.desc || '',
+          });
+        };
+
+        if (rule.kind === 'monthly') {
+          const startDay = Math.max(1, Math.min(28, Number(rule.startDay) || 1));
+          let curY = wStartDate.getFullYear();
+          let curM = wStartDate.getMonth() - 1; // 往前多看 1 个月以覆盖跨月期次（如 16 日起）
+          if (curM < 0) { curM = 11; curY -= 1; }
+          const endY = wEndDate.getFullYear();
+          const endM = wEndDate.getMonth();
+
+          let guard = 0;
+          while ((curY < endY || (curY === endY && curM <= endM)) && guard < 120) {
+            const sDate = new Date(curY, curM, startDay);
+            const eDate = startDay === 1
+              ? new Date(curY, curM + 1, 0)
+              : new Date(curY, curM + 1, startDay - 1);
+            tryPush(formatISO(sDate), formatISO(eDate), null);
+            curM += 1;
+            if (curM > 11) { curM = 0; curY += 1; }
+            guard += 1;
+          }
+        } else if (rule.kind === 'fixed_days' && rule.anchorStart) {
+          const periodDays = Math.max(1, Number(rule.periodDays) || 14);
+          const anchor = rule.anchorStart;
+          const anchorCycle = rule.anchorCycle != null ? Number(rule.anchorCycle) : null;
+          let k = Math.floor(diffDays(anchor, winStart) / periodDays) - 1;
+
+          let guard = 0;
+          while (guard < 240) {
+            const start = addDaysISO(anchor, k * periodDays);
+            if (start > winEnd) break;
+            const end = addDaysISO(start, periodDays - 1);
+            const cycle = anchorCycle != null ? anchorCycle + k : null;
+            tryPush(start, end, cycle);
+            k += 1;
+            guard += 1;
+          }
+        }
+      });
+
+      return out;
+    }
+
     function resolveScheduleData() {
       const todayIso = TODAY || getLocalTodayISO();
       const smartWin = computeSmartWindow(todayIso, 0);
@@ -1149,6 +1258,14 @@
         return true;
       });
 
+      // 按当前视窗动态展开固定周期高难（若 events 中已有官方同系列重叠条目则自动让位）
+      const recurringEvents = expandRecurringSeries(
+        BASE_DATA.recurringSeries || [],
+        tlStart,
+        tlEnd,
+        RESOLVED_BASE_EVENTS
+      ).filter(ev => !hiddenSet.has(ev.id));
+
       // 将当前用户池的月卡周期转为虚拟甘特条注入 EVENTS
       const mpEvents = (activeProfile.monthlyPasses || []).map(mp => {
         const days = Math.max(1, Number(mp.days) || 30);
@@ -1178,7 +1295,7 @@
 
       TIMELINE_START = tlStart;
       TIMELINE_END = tlEnd;
-      EVENTS = [...visibleBaseEvents, ...mpEvents];
+      EVENTS = [...visibleBaseEvents, ...recurringEvents, ...mpEvents];
       HIGHLIGHTS = hlList;
 
       rebuildTimelineDays();
@@ -2162,6 +2279,7 @@
             <span class="w-2 h-2 rounded-full" style="background:${game.color}"></span>${game.name}
           </span>
           <div class="flex items-center gap-1">
+            ${ev.isRecurring ? '<span class="text-[9px] px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300">🔁 自动循环</span>' : ''}
             ${ev.confidence === 'estimated' ? '<span class="text-[9px] px-1.5 py-0.5 rounded border border-dashed border-amber-500/50 text-amber-600 dark:text-amber-300">估算</span>' : ''}
             ${ev.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${(TAG_CONFIG[ev.tag] || TAG_CONFIG['活动']).cls}">${escapeHtml(ev.tag)}</span>` : ''}
           </div>
@@ -2231,6 +2349,7 @@
               <span class="text-xs font-bold" style="color:${game.color}">${game.name}</span>
               <span class="text-[11px] text-slate-400">· ${game.server}</span>
               ${ev.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${(TAG_CONFIG[ev.tag] || TAG_CONFIG['活动']).cls}">${escapeHtml(ev.tag)}</span>` : ''}
+              ${ev.isRecurring ? '<span class="text-[10px] px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300">🔁 自动循环</span>' : ''}
               ${ev.confidence === 'estimated' ? '<span class="text-[10px] px-1.5 py-0.5 rounded border border-dashed border-amber-500/50 text-amber-600 dark:text-amber-300">估算排期</span>' : ''}
             </div>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(ev.title)}</h2>
@@ -2290,6 +2409,22 @@
               class="w-full py-2.5 px-3 rounded-xl font-semibold text-xs border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition">
               🗑️ 删除此月卡
             </button>
+          </div>
+          ` : ev.isRecurring ? `
+          <div class="space-y-2.5">
+            <button onclick="toggleComplete('${safeId}')"
+              class="w-full py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${
+                isDone
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+              }">
+              <span>${isDone ? '✓ 本期已完成（点击取消打卡）' : '○ 标记本期为已完成'}</span>
+            </button>
+            <button onclick="hideEventInCurrentProfile('${safeId}')"
+              class="w-full py-2 px-3 rounded-xl font-medium text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+              🙈 在当前用户池隐藏本期
+            </button>
+            <div class="text-[11px] text-slate-400 text-center">由固定周期规则自动生成，每期可独立打卡</div>
           </div>
           ` : `
           <div class="space-y-2.5">
@@ -2579,6 +2714,7 @@
           storageKey: STORAGE_KEY,
         },
         events: cleanEvents,
+        recurringSeries: Array.isArray(BASE_DATA.recurringSeries) ? BASE_DATA.recurringSeries : [],
         highlights: HIGHLIGHTS,
         defaultProfileId: defaultProfile ? defaultProfile.id : 'default',
         profiles: persistedProfiles,
@@ -3385,6 +3521,20 @@
           <div class="border-t border-slate-200/70 dark:border-slate-700/70 my-1"></div>
           <button onclick="closeContextMenu(); deleteMonthlyPass('${mpId}')" class="w-full text-left px-3 py-2 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-2 transition">
             <span>🗑️</span><span>删除此月卡</span>
+          </button>
+        `;
+      } else if (ev.isRecurring) {
+        const isDone = !!getCompletedMap()[ev.id];
+        html += `
+          <button onclick="closeContextMenu(); toggleComplete('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <span>${isDone ? '↩️' : '✓'}</span><span>${isDone ? '取消本期已完成' : '标记本期为已完成'}</span>
+          </button>
+          <button onclick="closeContextMenu(); openDrawer('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2 transition">
+            <span>📋</span><span>查看详情</span>
+          </button>
+          <div class="border-t border-slate-200/70 dark:border-slate-700/70 my-1"></div>
+          <button onclick="closeContextMenu(); hideEventInCurrentProfile('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-2 transition">
+            <span>🙈</span><span>在当前用户池隐藏本期</span>
           </button>
         `;
       } else {

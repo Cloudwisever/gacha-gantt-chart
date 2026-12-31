@@ -92,6 +92,7 @@ def load_schedule_js(js_path: Path, now_utc8: datetime, logger: logging.Logger) 
         data.setdefault("meta", {})
         data.setdefault("timeline", {"storageKey": "gacha_gantt_persistent_v1"})
         data.setdefault("events", [])
+        data.setdefault("recurringSeries", [])
         data.setdefault("highlights", [])
         data.setdefault("monthlyPasses", [])
         return data
