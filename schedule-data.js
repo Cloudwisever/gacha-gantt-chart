@@ -1,18 +1,18 @@
 // ============================================================================
 // 多游戏限时活动跨月甘特图 — 自动生成数据文件 (schedule-data.js)
-// 最近同步时间 (UTC+8): 2026-12-31T20:34:52+08:00
+// 最近同步时间 (UTC+8): 2027-01-01T20:35:09+08:00
 // 提示：此文件由 sync_schedule.py 自动维护，可直接由 index.html 加载
 // ============================================================================
 
 window.GACHA_SCHEDULE_DATA = {
   "meta": {
-    "updatedAt": "2026-12-31T20:34:52+08:00",
-    "lastSyncDate": "2026-12-31",
+    "updatedAt": "2027-01-01T20:35:09+08:00",
+    "lastSyncDate": "2027-01-01",
     "mode": "daily",
-    "lastSummary": "12/31增量同步：新增明日方舟SideStory「再造霸迩萨」关卡/千端之丝寻访/小方块商店/新装回顾展/组合包及白铁赫德雷常驻池；拆分蓝色星原1.1「吹向未来的风」丁香卡池/吉逸大掌柜/星临旅记/雪球咚咚冰纷乐并更新1/5维护信息；转正原神7.3下半尼可/法尔伽祈愿；修正绝区零3.5前瞻国服兑换码为SAIXILIYA0113并补全3.4联动及3.5卡池信息；新增白银之城12/31追加补偿（300晶体+15稳定剂）。"
+    "lastSummary": "1/1增量同步：新增绝区零3.4下期「咔嚓！热点追踪！」战斗拍照活动；新增少前2元旦邮件赠礼（100晶条+1访问许可）及1/5罗蕾莱/江小爱新装限时折扣预告；补全蓝色星原1.1「吹向未来的风」版本周期（1/5–2/15）与维护补偿（300秘虹晶）并更新1/3预下载节点；补录蔚蓝档案国际服悬赏通缉/学园交流会3倍掉落（至1/5）；新增战舰世界亚服2026年度战斗摘要领圣诞箱（至1/10）并补充兑换码ALMIGHTYJINGLESXMAS。"
   },
   "timeline": {
-    "start": "2026-12-01",
+    "start": "2027-01-01",
     "end": "2027-02-28",
     "storageKey": "gacha_gantt_persistent_v1"
   },
@@ -1940,7 +1940,7 @@ window.GACHA_SCHEDULE_DATA = {
       "start": "2026-12-25",
       "end": "2027-01-12",
       "confidence": "estimated",
-      "desc": "亚服可用码：2026CHRISTMASWOWS（亚服专属任务，至1/12）、ALLIGOTWASIXSEVENTPASSPOINTS（30通行证点）、2026HOLIDAYOMEN（圣诞箱×1）、NJ26WOWS（稀有加成箱×1）、NINGHAISLEIGHRIDE26（21点指挥官7天租借＆机舱防护升级品）；失效日按 15.11 版本末暂估，建议尽快兑换。",
+      "desc": "亚服可用码：2026CHRISTMASWOWS（亚服专属任务，至1/12）、ALLIGOTWASIXSEVENTPASSPOINTS（30通行证点）、2026HOLIDAYOMEN（圣诞箱×1）、NJ26WOWS（稀有加成箱×1）、NINGHAISLEIGHRIDE26（21点指挥官7天租借＆机舱防护升级品）、ALMIGHTYJINGLESXMAS（The Mighty Jingles 指挥官任务链）；失效日按 15.11 版本末暂估，建议尽快兑换。",
       "sourceUrl": "https://www.wows-gamer-blog.com/2023/10/bonus-codes.html"
     },
     {
@@ -2097,7 +2097,7 @@ window.GACHA_SCHEDULE_DATA = {
       "end": "2027-01-05",
       "confidence": "confirmed",
       "sourceUrl": "https://www.taptap.cn/app/593829/topic?type=official",
-      "desc": "2027/01/05 08:00 — 14:00 (UTC+8) 停机更新 1.1版本「吹向未来的风」，开放镜花洲（「壬阳关」「嘉木泾」）、弗利斯城邦「终刻风垒」与主线第三章「苍澜寻墨影」，上线新五星「丁香」。"
+      "desc": "2027/01/03 10:00 开启预下载；2027/01/05 08:00 — 14:00 (UTC+8) 停机强制更新 1.1版本「吹向未来的风」（维护补偿秘虹晶×300），开放镜花洲（「壬阳关」「嘉木泾」）、弗利斯城邦「终刻风垒」与主线第三章「苍澜寻墨影」，上线新五星「丁香」。"
     },
     {
       "id": "ap-202701-star-invite",
@@ -2302,6 +2302,90 @@ window.GACHA_SCHEDULE_DATA = {
       "confidence": "confirmed",
       "sourceUrl": "https://silverpalace.elementagames.com/zh-cn",
       "desc": "2026/12/31 15:00 — 2027/01/25 05:59 (UTC+8，最后完整可领日 1/24) 通过游戏内邮件向全服发放追加补偿：反应釜晶体×300、稳定剂×15（邮件自收到起 30 天内有效）。"
+    },
+    {
+      "id": "zzz-202701-snap-hotspot",
+      "game": "zzz",
+      "type": "bar",
+      "tag": "活动",
+      "title": "「咔嚓！热点追踪！」战斗拍照活动",
+      "start": "2027-01-01",
+      "end": "2027-01-11",
+      "confidence": "confirmed",
+      "sourceUrl": "https://zzz.mihoyo.com/news",
+      "desc": "2027/01/01 10:00 — 2027/01/12 03:59 (UTC+8，最后完整可参与日 1/11)；绳网等级≥20级且完成主线第一章·幕间后前往六分街希拉处参与，每日解锁1关共6个主题关卡，使用「灵光一闪」获取滤镜增益，奖励含菲林、邦布券及调律校音器等。"
+    },
+    {
+      "id": "gf2-202701-newyear-mail",
+      "game": "gf2",
+      "type": "bar",
+      "tag": "福利",
+      "title": "2027元旦邮件赠礼（100晶条+1访问许可）",
+      "start": "2027-01-01",
+      "end": "2027-01-07",
+      "confidence": "estimated",
+      "sourceUrl": "https://www.taptap.cn/app/190930/topic?type=official",
+      "desc": "2027/01/01 官方发放新年邮件「新年第一天要和Darling在一起」：访问许可×1、坍塌晶条×100、次世代内存条×2（暂按常规7日邮件有效期提醒尽早领取）。"
+    },
+    {
+      "id": "gf2-202701-skins-jan05",
+      "game": "gf2",
+      "type": "bar",
+      "tag": "活动",
+      "title": "罗蕾莱〈秘密誓约〉/江小爱〈兰绣侍礼〉＆涂装限时折扣",
+      "start": "2027-01-05",
+      "end": "2027-01-26",
+      "confidence": "estimated",
+      "sourceUrl": "https://www.taptap.cn/app/190930/topic?type=official",
+      "desc": "2027/01/01 官方公布：1/5 维护后外观采购商城限时折扣上架罗蕾莱〈衣装·秘密誓约〉、江小爱〈衣装·兰绣侍礼〉，个性涂装商城同步折扣上架主题套装〈涂装·蝶依恋曲〉（折扣截止日暂按「天命终轨」版本末 1/26 估算）。"
+    },
+    {
+      "id": "ap-202701-ver11",
+      "game": "ap",
+      "type": "bar",
+      "tag": "版本",
+      "title": "1.1版本「吹向未来的风」周期",
+      "start": "2027-01-05",
+      "end": "2027-02-15",
+      "confidence": "confirmed",
+      "sourceUrl": "https://www.taptap.cn/app/593829/topic?type=official",
+      "desc": "2027/01/05 1.1版本维护后 — 2027/02/16 03:59 (UTC+8，最后完整可参与日 2/15)；1/3 10:00 开启预下载，开放镜花洲与弗利斯城邦「终刻风垒」新区域及主线第三章。"
+    },
+    {
+      "id": "ap-202701-maint-comp11",
+      "game": "ap",
+      "type": "bar",
+      "tag": "福利",
+      "title": "1/5 1.1版本维护补偿（秘虹晶×300）",
+      "start": "2027-01-05",
+      "end": "2027-02-03",
+      "confidence": "estimated",
+      "sourceUrl": "https://www.taptap.cn/app/593829/topic?type=official",
+      "desc": "2027/01/05 08:00–14:00 停机强制更新补偿秘虹晶×300，需在 1/5 08:00 前注册并解锁邮箱（邮件有效期按常规30天估算至 2/3）。"
+    },
+    {
+      "id": "ba-202612-bounty-scrimmage-3x",
+      "game": "ba",
+      "type": "bar",
+      "tag": "福利",
+      "title": "悬赏通缉＆学园交流会三倍掉落（Bounty/Scrimmage 3x）",
+      "start": "2026-12-30",
+      "end": "2027-01-05",
+      "confidence": "confirmed",
+      "sourceUrl": "https://forum.nexon.com/bluearchive-en/",
+      "desc": "国际服 2026/12/29 19:00 UTC — 2027/01/05 18:59 UTC（即 UTC+8：2026/12/30 03:00 — 2027/01/06 02:59，最后完整可刷日 1/5）开启悬赏通缉与学园交流会三倍掉落。"
+    },
+    {
+      "id": "wows-202612-battle-digest",
+      "game": "wows",
+      "type": "bar",
+      "tag": "福利",
+      "title": "2026年度战斗摘要（领圣诞礼物箱）",
+      "start": "2026-12-25",
+      "end": "2027-01-10",
+      "confidence": "confirmed",
+      "sourceUrl": "https://recap.worldofwarships.asia/",
+      "desc": "登录 WG 亚服年度战斗摘要专页查看 2026 个人战斗数据回顾，即可在游戏内领取「圣诞老人的礼物」补给箱×1，2027/01/10 截止领取。"
     }
   ],
   "highlights": [
